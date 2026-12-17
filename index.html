@@ -1224,6 +1224,7 @@ const PATH = [['sport', /\/sport/], ['wirtschaft', /\/wirtschaft|\/business|\/ec
 // Krieg bleibt nur, wenn im Titel wirklich gekämpft, angegriffen oder getötet wird.
 const POL_RE = /prasident|president|kanzler|chancellor|minister|regierung|government|parlament|parliament|kongress|congress|senat|gipfel|summit|treffen|meeting|gesprach|talks|verhandl|negotiat|abkommen|\bdeal\b|sanktion|sanction|fordert|calls for|\bsagt|\bsays\b|said\b|erklart|kritik|criticis|warnt|warns|diplomat|botschaft|embassy|wahl|election|abstimm|\bvote|beitritt|accession|hilfe|\baid\b|unterstutz|support|friedensplan|peace plan|friedens|peace|gesetz|\blaw\b|haushalt|budget|\beu\b|nato|uno\b|\bun\b|vereinte nationen|united nations|selenskyj|zelensky|putin|trump|macron|merz|starmer|erdogan|netanjahu|netanyahu|von der leyen|meloni|\bmodi\b|\bxi\b|kreml|kremlin|white house|weisses haus|pentagon chief|reservist|wehrpflicht|conscription/;
 const COMBAT_RE = /angriff|attack|strike|rakete|missile|drohne|drone|beschuss|shelling|gefecht|fighting|kampfe|clashes|offensive|bomb|totet|killed|\btote\b|\bdead\b|verletzt|wounded|explosion|invasion|vorstoss|advance|ruckt vor|erobert|captured|abgeschossen|shot down|massaker|massacre/;
+const WIRT_RE = /zinss|leitzins|\bzinsen\b|interest rates?|zentralbank|notenbank|central bank|\bezb\b|\becb\b|\bfed\b|inflation|b(oe|ö)rse|stock market|aktien|konjunktur|wirtschaft|econom|(oe|ö)lpreis|oil price|energiepreis|energy price|\bz(oe|ö)lle\b|tariffs?|\bbip\b|\bgdp\b|rezession|recession|wachstum|growth forecast/;
 function kategorie(n) {
   const t = ' ' + norm(n.titel + ' ' + n.text) + ' ', ti = ' ' + norm(n.titel) + ' ';
   if (isTerror(n)) return 'krieg';
@@ -1232,6 +1233,8 @@ function kategorie(n) {
   if (sk) return sk[0];
   if (KAT[2][1].test(t)) return 'sport';
   if (/cyber|hacker/.test(ti)) return 'tech';   // Cyberangriffe sind Technik, kein Krieg
+  // Wirtschaft vor Krieg: „EZB erhöht Zinsen wegen Krieg im Iran“ ist Wirtschaft, solange im Titel nicht gekämpft wird
+  if ((WIRT_RE.test(ti) || PATH[1][1].test(n.link)) && !COMBAT_RE.test(ti)) return 'wirtschaft';
   if (KAT[0][1].test(t)) return POL_RE.test(ti) && !COMBAT_RE.test(ti) ? 'politik' : 'krieg';
   for (const [c, re] of PATH) if (re.test(n.link)) return c;
   for (const [c, re] of [KAT[1], KAT[4], KAT[3], KAT[5], KAT[6]]) if (re.test(t)) return c;
