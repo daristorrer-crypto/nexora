@@ -35,6 +35,9 @@ svg.ic{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2.2;str
 @media(max-width:600px){#cats button{padding:0 9px;font-size:13px;gap:5px}#cats i{width:9px;height:9px}}
 #cats i{width:11px;height:11px;border-radius:50%;background:var(--k);box-shadow:0 0 8px var(--k)}
 #cats button[aria-pressed=false]{opacity:.4}
+#langbar{pointer-events:auto;display:flex;align-items:center;gap:8px;font-size:14px;color:var(--dim)}
+#langbar .ic{width:18px;height:18px}
+#lang{font:600 15px Rajdhani,sans-serif;color:var(--c);background:#000;border:1px solid rgba(56,232,255,.55);min-height:36px;padding:0 8px;clip-path:var(--cut)}
 #note{text-align:center;font-size:14px;color:var(--dim);width:min(92vw,520px)}
 #note button{margin-top:6px;padding:0 16px;font-size:15px}
 .card{position:fixed;border:1px solid rgba(56,232,255,.5);border-radius:14px;background:rgba(0,12,18,.88);backdrop-filter:blur(6px);box-shadow:0 0 24px rgba(56,232,255,.25)}
@@ -234,6 +237,7 @@ button[aria-pressed=true]{background:linear-gradient(180deg,rgba(56,232,255,.38)
 <div id="bottom">
   <button id="bt" class="fold" aria-label="Untere Leiste ein- oder ausklappen" title="Leiste einklappen" aria-expanded="true">⌄</button>
   <div id="note"><span id="msg">Noch keine Meldungen – die Nachrichtenfunktion folgt.</span><br><button id="demo" aria-pressed="false">Beispiel-News zeigen</button> <button id="atest">Alarm testen</button></div>
+  <label id="langbar"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.2 3 14.8 0 18M12 3c-3 3.2-3 14.8 0 18"/></svg>Sprache der Meldungen <select id="lang" aria-label="Sprache der Meldungen"></select></label>
   <nav id="cats" aria-label="Kategorien"></nav>
 </div>
 
@@ -594,11 +598,35 @@ const ICON = {
 // Alarm: Raketen-/Luftangriffe lösen einen stillen Alarm aus (ohne Ton)
 // nur echte Angriffe – nicht z. B. „Raketenbauer“ oder „Raumfahrtrakete“
 const ALARM_RE = /raketenangriff|raketenbeschuss|raketeneinschl|raketen (auf|gegen)|beschuss mit raketen|luftangriff|drohnenangriff|luftalarm|missile (strike|attack)|missiles? (hit|struck|fired|launched|attack|shot down|intercepted)|rocket (fire|attack)|rockets? (fired|hit|launched)|air ?strikes?|drone (strike|attack)|\bstrikes? (on|hit|batter|target)/i;
-// Terror zählt immer als Alarm – egal in welcher Kategorie die Quelle ihn einordnet
-const TERROR_RE = /terror|anschlag|attentat|selbstmordattent|bombenanschlag|sprengstoffanschlag|amoklauf|geiselnahme|messerangriff|schusswaffenangriff|terrorist|suicide bomb|gunman|hostage/i;
-const isTerror = n => TERROR_RE.test(n.titel + ' ' + n.text);
-const isAlarm = n => n.alarm || isTerror(n) || (n.cat === 'krieg' && ALARM_RE.test(n.titel + ' ' + n.text));
-const alarmArt = n => isTerror(n) ? 'Terroranschlag' : /drohne/i.test(n.titel) ? 'Drohnenangriff' : 'Raketenangriff';
+// Terror zählt als Alarm – aber nur ein echter Anschlag, kein Prozess, keine Warnung, kein Gesetz
+const TERROR_RE = /terroranschlag|terrorangriff|selbstmordanschlag|selbstmordattent|bombenanschlag|sprengstoffanschlag|anschlag (auf|in|bei|gegen|am)\b|attentat|amoklauf|geiselnahme|messerangriff|messerattacke|schusswaffenangriff|terror attack|terrorist attack|suicide bomb|car bomb|gunman|mass shooting|stabbing attack|hostages? (taken|seized)|took hostages/i;
+// Kein Ereignis: Gericht, Gedenken, Pläne, Drohungen, Warnungen, Gesetze, Reaktionen von Politikern
+const NO_EVENT_RE = /\?|\bwhy\b|warum|analys|explain|interview|kommentar|opinion|meinung|prozess|urteil|verurteil|gericht|anklage|angeklagt|jahrestag|gedenk|erinnert|vereitelt|geplant|anschlagspl|droht|drohung|warnt|warnung|gesetz|debatte|könnte|kritisiert|fordert|trial|sentenc|convict|court|charged|anniversary|memorial|remember|foiled|plot\b|threat|warns|warning|\blaw\b|\bbill\b|could|would|condemn|calls for|vows|pledges|accused/i;
+// Titel entscheidet (der Kurztext erwähnt oft frühere Angriffe)
+const isTerror = n => TERROR_RE.test(n.titel) && !NO_EVENT_RE.test(n.titel);
+// Angriff mit Toten oder Verletzten (z. B. „Tote bei russischen Angriffen“, „Russian strikes kill 8“)
+const HIT_RE = /angriff|attack|strikes?\b|beschuss|shelling|bombard/i, OPFER_RE = /\btote\b|totet|getotet|killed|kills?\b|dead\b|verletzt|wounded|injured/;
+const isAngriff = t => ALARM_RE.test(t) || (HIT_RE.test(t) && OPFER_RE.test(norm(t)));
+// Drohungen mit Angriff, Krieg, Vergeltung oder Atomwaffen zählen auch als Alarm (z. B. „Iran droht Israel mit Vergeltung“)
+const DROH_RE = /(droht|drohen|drohung|warnt|kundigt).{0,50}(angriff|vergeltung|krieg|milit|schlag|rakete|atom|nuklear|invasion|bombard|gewalt)|threaten\w*.{0,50}(strike|attack|\bwar\b|retaliat|invasion|nuclear|military|force)|threat of (war|attack|strike|retaliation|invasion|nuclear)|vows? (retaliation|revenge|to strike|to attack)|warns? of (war|attack|strike|retaliation)/;
+const NO_DROH_RE = /\?|\bwhy\b|warum|analys|explain|interview|kommentar|opinion|meinung|prozess|urteil|gericht|trial|court|sentenc/i;
+const isDrohung = n => DROH_RE.test(norm(n.titel)) && !NO_DROH_RE.test(n.titel);
+const alarmRaw = n => n.alarm || isTerror(n) || isDrohung(n) || (n.cat === 'krieg' && isAngriff(n.titel) && !NO_EVENT_RE.test(n.titel));
+// Ein Ereignis = ein Alarm: Melden mehrere Sender denselben Angriff (gleiche Gegend, innerhalb 24 h), zählt nur die neueste
+const isAlarm = n => alarmRaw(n) && !n.dup;
+function markDups() {
+  const leader = [];
+  for (const n of news.filter(alarmRaw).sort((a, b) => b.t - a.t)) {
+    const la = n.lat0 ?? n.lat, lo = n.lng0 ?? n.lng;
+    const g = typeof la === 'number' && leader.find(m => Math.abs(m.t - n.t) < 24 * H
+      && (m.la - la) ** 2 + ((m.lo - lo) * Math.cos(la * R)) ** 2 < 36);
+    if (!!g !== !!n.dup) n.node = null;   // Pin neu zeichnen
+    n.dup = !!g;
+    if (!g) leader.push({t: n.t, la, lo});
+  }
+}
+const alarmArt = n => isTerror(n) ? 'Terroranschlag' : isDrohung(n) ? 'Drohung' : /drohne|drone/i.test(n.titel) ? 'Drohnenangriff'
+  : /rakete|missile|rocket/i.test(n.titel) ? 'Raketenangriff' : /luftangriff|air ?strike/i.test(n.titel) ? 'Luftangriff' : 'Angriff';
 const seenAlarm = new Set();
 let alarmNews = null;
 function checkAlarm() {
@@ -614,7 +642,8 @@ function checkAlarm() {
 function whoLine(el, n, force) {
   el.replaceChildren();
   if (!force && !n.angreifer && !n.ziel) return;
-  const i = document.createElement('i'); i.textContent = n.angreifer || (isTerror(n) ? 'Täter unbestätigt' : 'Angreifer unbestätigt');
+  const i = document.createElement('i');
+  i.textContent = n.angreifer || (isTerror(n) ? 'Täter unbestätigt' : isDrohung(n) ? 'Absender unbestätigt' : 'Angreifer unbestätigt');
   el.append(i, ' → ' + (n.ziel || n.ort));
 }
 // Einmal angesehen → Streifen und Linie weg, nur roter Einschlagspunkt bleibt
@@ -649,8 +678,8 @@ function pinNode(n) {
   d.style.setProperty('--k', catOf(n.cat).c);
   d.tabIndex = 0;
   d.setAttribute('role', 'button');
-  d.setAttribute('aria-label', n.titel);
-  d.title = n.titel;
+  d.setAttribute('aria-label', titelOf(n));
+  d.title = titelOf(n);
   d.innerHTML = `<b><svg viewBox="0 0 24 24"><path d="${ICON[n.cat]}"/></svg></b><i></i>`;
   d.addEventListener('click', e => { e.stopPropagation(); open(n); });
   d.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(n); } });
@@ -728,6 +757,7 @@ function draw() {
   const all = news.filter(n => on.has(n.cat) && live(n) && !n.noGeo).sort((a, b) => b.t - a.t);
   const cap = {4: 999, 3: 999, 2: mobile ? 35 : 60, 1: mobile ? 15 : 30}, cnt = {1: 0, 2: 0, 3: 0, 4: 0};
   const vis = all.filter(n => isAlarm(n) || cnt[n.w]++ < cap[n.w]);
+  translate([...vis].sort((a, b) => b.w - a.w));   // Pins auf dem Globus übersetzen, wichtigste zuerst
   const now = new Date();
   const s = sun(now), m = moon(now);
   Object.assign(sunEl, {lat: s.lat, lng: s.lng});
@@ -777,7 +807,7 @@ $('mond').onclick = () => {
 $('orte').onclick =() => { showCities = !showCities; $('orte').setAttribute('aria-pressed', showCities); draw(); };
 // Alle Meldungen = echte News + Test-Alarme + (optional) Beispiele
 let liveNews = [], testNews = [], demoOn = false;
-function rebuildNews() { news = [...liveNews, ...testNews, ...(demoOn ? DEMO : [])]; }
+function rebuildNews() { news = [...liveNews, ...testNews, ...(demoOn ? DEMO : [])]; markDups(); }
 $('demo').onclick = () => {
   demoOn = !demoOn;
   $('demo').setAttribute('aria-pressed', demoOn);
@@ -795,10 +825,11 @@ function open(n) {
   // Angesehen: ab jetzt läuft die kürzere „nach Aufruf“-Zeit (nur wenn die Meldung noch auf dem Globus ist)
   if (n.t && !n.opened && live(n)) { n.opened = Date.now(); if (n.real) saveArchive(); }
   $('pk').querySelector('span').textContent = c.name + ' · ' + n.ort + (n.w ? ' · ' + W_NAME[n.w] : '') + (n.t && !live(n) ? ' · Archiv' : '');
-  $('ph').textContent = n.titel;
+  $('ph').textContent = titelOf(n);
+  if (n.real) translate([n], true);
   whoLine($('pw'), n, !!n.cat && isAlarm(n));
   if (n.cat && isAlarm(n)) { markSeen(n); if (alarmNews === n) document.body.classList.remove('alarm'); }
-  $('pt').textContent = n.text;
+  $('pt').textContent = n.real ? textOf(n) : n.text;
   $('pm').textContent = 'Quelle: ' + n.sender + ' · ' + (n.t ? ago(n.t) : n.zeit);
   $('plink').hidden = !(n.link && /^https:\/\//.test(n.link));
   if (!$('plink').hidden) $('plink').href = n.link;
@@ -889,7 +920,7 @@ const stop = () => { try { if (tts) tts.stop(); else speechSynthesis.cancel(); }
 const readText = n => {
   if (n.facts) return (n.titel + '. ' + n.text + ' ' + n.facts.filter(f => f[0] !== '#' && f[1]).map(f => f[0] + ': ' + f[1] + '.').join(' ')).slice(0, 2000);
   const who = isAlarm(n) || n.angreifer ? ` ${n.angreifer || (isTerror(n) ? 'Täter unbestätigt' : 'Angreifer unbestätigt')} gegen ${n.ziel || n.ort}.` : '';
-  return `${n.titel}.${who} ${n.text} Gemeldet von ${n.sender}.`.replace(/^Beispiel: /, '').slice(0, 2000);
+  return `${titelOf(n)}.${who} ${textOf(n)} Gemeldet von ${n.sender}.`.replace(/^Beispiel: /, '').slice(0, 2000);
 };
 $('say').onclick = () => {
   if (!cur) return;
@@ -929,7 +960,7 @@ function runSearch() {
   ul.replaceChildren();
   if (q.length < 2) return;
   // News (inkl. Archiv)
-  const nh = news.filter(n => norm(n.titel + ' ' + n.ort + ' ' + catOf(n.cat).name + ' ' + n.sender).includes(q)).slice(0, 6);
+  const nh = news.filter(n => norm(n.titel + ' ' + titelOf(n) + ' ' + n.ort + ' ' + catOf(n.cat).name + ' ' + n.sender).includes(q)).slice(0, 6);
   // Orte: erst Treffer am Anfang, dann irgendwo im Namen – wichtigste zuerst
   const a = [], b = [];
   for (const p of P) {
@@ -948,7 +979,7 @@ function runSearch() {
     const sm = document.createElement('small'); sm.textContent = meta;
     bt.append(dot, tx, sm); li.append(bt); ul.append(li);
   };
-  if (nh.length) { head('News'); nh.forEach((n, i) => item(i, catOf(n.cat).c, n.titel, (live(n) ? '' : 'Archiv · ') + ago(n.t))); }
+  if (nh.length) { head('News'); nh.forEach((n, i) => item(i, catOf(n.cat).c, titelOf(n), (live(n) ? '' : 'Archiv · ') + ago(n.t))); }
   if (ph.length) { head('Orte'); ph.forEach((p, i) => item(nh.length + i, '', p.n + (p.en ? ` (${p.en})` : ''), p.cc + ' · ' + (p.pop ? p.pop.toLocaleString('de-DE') + ' Einw.' : ''))); }
   if (!hits.length) head(restLoaded ? 'Nichts gefunden' : 'Suche… (kleine Orte laden noch)');
 }
@@ -967,6 +998,73 @@ $('res').addEventListener('click', e => {
   setTimeout(draw, 1250);
 });
 
+/* ---------- Übersetzung: Meldungen automatisch in der gewählten Sprache (Standard Deutsch) ---------- */
+// Gratis über den Google-Übersetzer. Ist er nicht erreichbar, bleibt einfach der Originaltext stehen.
+const LANGS = [['de', 'Deutsch'], ['en', 'English'], ['fr', 'Français'], ['it', 'Italiano'], ['es', 'Español'],
+  ['pt', 'Português'], ['nl', 'Nederlands'], ['tr', 'Türkçe'], ['uk', 'Українська'], ['orig', 'Original (Sprache des Senders)']];
+let sprache = 'de';
+try { sprache = localStorage.getItem('nexora-lang') || 'de'; } catch (e) {}
+if (!LANGS.some(l => l[0] === sprache)) sprache = 'de';
+$('lang').append(...LANGS.map(([v, t]) => Object.assign(document.createElement('option'), {value: v, textContent: t})));
+$('lang').value = sprache;
+const TR_STORE = 'nexora-tr-v1';
+let trCache = {};
+try { trCache = JSON.parse(localStorage.getItem(TR_STORE)) || {}; } catch (e) {}
+const trKey = n => sprache + '|' + n.link;
+const needsTr = n => n.real && sprache !== 'orig' && n.lang !== sprache;
+const trOf = n => needsTr(n) ? trCache[trKey(n)] : null;
+const titelOf = n => (trOf(n) || [])[0] || n.titel;
+const textOf = n => { const t = trOf(n); return t ? t[1] : n.text; };
+let trQueue = [], trBusy = 0, trSave = 0, trFail = 0;
+async function gtrans(s, tl) {
+  const r = await fetch('https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=' + tl + '&dt=t&q=' + encodeURIComponent(s));
+  if (!r.ok) throw new Error(r.status);
+  const j = await r.json();
+  return j[0].map(x => x[0]).join('');
+}
+// Meldungen zum Übersetzen vormerken (die wichtigsten zuerst), höchstens 4 Abrufe gleichzeitig
+function translate(list, vorne) {
+  if (sprache === 'orig' || trFail > 5) return;
+  const neu = list.filter(n => needsTr(n) && !trCache[trKey(n)] && !trQueue.includes(n));
+  trQueue = vorne ? [...neu, ...trQueue] : [...trQueue, ...neu];
+  while (trBusy < 4 && trQueue.length) trNext();
+}
+async function trNext() {
+  const n = trQueue.shift(); if (!n) return;
+  const lang = sprache, key = trKey(n);
+  trBusy++;
+  try {
+    const out = await gtrans(n.titel + '\n' + (n.text || ''), lang);
+    const i = out.indexOf('\n');
+    trCache[lang + '|' + n.link] = i < 0 ? [out.trim(), ''] : [out.slice(0, i).trim(), out.slice(i + 1).trim()];
+    trFail = 0;
+    if (lang === sprache) zeigeTr(n);
+    clearTimeout(trSave);
+    trSave = setTimeout(() => {
+      const keys = Object.keys(trCache);
+      if (keys.length > 3000) keys.slice(0, keys.length - 3000).forEach(k => delete trCache[k]);
+      try { localStorage.setItem(TR_STORE, JSON.stringify(trCache)); } catch (e) { trCache = {}; }
+    }, 1500);
+  } catch (e) { trFail++; }
+  trBusy--;
+  if (trQueue.length) trNext();
+}
+// Übersetzung sofort überall anzeigen, wo die Meldung gerade zu sehen ist
+function zeigeTr(n) {
+  if (n.node) { n.node.title = titelOf(n); n.node.setAttribute('aria-label', titelOf(n)); }
+  if (cur === n) { $('ph').textContent = titelOf(n); $('pt').textContent = textOf(n); }
+  if ($('archiv').classList.contains('on') && archHits.includes(n)) { clearTimeout(zeigeTr.t); zeigeTr.t = setTimeout(renderArchiv, 300); }
+}
+$('lang').onchange = () => {
+  sprache = $('lang').value;
+  try { localStorage.setItem('nexora-lang', sprache); } catch (e) {}
+  trQueue = []; trFail = 0;
+  news.forEach(n => { if (n.node) { n.node.title = titelOf(n); n.node.setAttribute('aria-label', titelOf(n)); } });
+  if (cur && cur.real) { $('ph').textContent = titelOf(cur); $('pt').textContent = textOf(cur); translate([cur], true); }
+  draw();
+  if ($('archiv').classList.contains('on')) renderArchiv();
+};
+
 /* ---------- Archiv: alle Meldungen, auch die vom Globus verschwundenen ---------- */
 $('arc').append(...CATS.map(c => Object.assign(document.createElement('option'), {value: c.id, textContent: c.name})));
 const openArchiv = () => { closeSearch(); $('archiv').classList.add('on'); renderArchiv(); $('arq').focus(); };
@@ -979,8 +1077,9 @@ let archHits = [];
 function renderArchiv() {
   const q = norm($('arq').value.trim()), kat = $('arc').value, w = +$('arw').value;
   const alle = news.filter(n => n.t && (!kat || n.cat === kat) && (!w || n.w === w)
-    && (!q || norm(n.titel + ' ' + n.ort + ' ' + n.sender + ' ' + (n.text || '')).includes(q))).sort((a, b) => b.t - a.t);
+    && (!q || norm(n.titel + ' ' + titelOf(n) + ' ' + n.ort + ' ' + n.sender + ' ' + (n.text || '')).includes(q))).sort((a, b) => b.t - a.t);
   archHits = alle.slice(0, 400);
+  translate(archHits.slice(0, 60));
   const ul = $('arl'); ul.replaceChildren();
   const heute = new Date().toDateString(), gestern = new Date(Date.now() - 864e5).toDateString();
   let tag = '';
@@ -996,7 +1095,7 @@ function renderArchiv() {
     bt.dataset.i = i; if (live(n)) bt.className = 'live';
     const dot = document.createElement('span'); dot.className = 'dot'; dot.style.setProperty('--k', catOf(n.cat).c);
     const tm = document.createElement('time'); tm.textContent = d.toLocaleTimeString('de-DE', {hour: '2-digit', minute: '2-digit'});
-    const tx = document.createElement('span'); tx.textContent = n.titel;
+    const tx = document.createElement('span'); tx.textContent = titelOf(n);
     const sm = document.createElement('small');
     const st = document.createElement('b'); st.textContent = live(n) ? '● auf dem Globus' : n.opened ? 'angesehen' : '';
     sm.append([n.sender, n.ort, W_NAME[n.w]].filter(Boolean).join(' · ') + (st.textContent ? ' · ' : ''), st);
@@ -1085,16 +1184,33 @@ const ACTORS = [['Russland', 'russ(ian|ische[rnms]?|land)'], ['Ukraine', 'ukrain
   ['Pakistan', 'pakistani|pakistanische[rnms]?|pakistan'], ['Indien', 'indian|indische[rnms]?|indien|india'], ['Türkei', 'turkish|türkische[rnms]?|türkei|turkey'],
   ['Saudi-Arabien', 'saudi(-led)?( coalition)?|saudische[rnms]?'], ['Sudanesische Armee', 'sudanese army|sudanesische armee'], ['RSF-Miliz', 'rsf']];
 const HIT = '(air ?strikes?|strikes?|attacks?|missiles?|rockets?|drones?|shelling|luftangriff\\w*|angriff\\w*|raketen\\w*|drohnen\\w*|beschuss)';
-const ACTOR_RE = ACTORS.map(([name, re]) => [name, new RegExp(`\\b(${re})\\s+(\\w+\\s+)?${HIT}\\b|\\b(${re})\\s+(greift|greifen|beschießt|beschiesst|attackiert|attacks?|strikes?|fires?|launch(es|ed)?|hits?|bombs?|shells?)\\b`, 'i')]);
+const ACTOR_RE = ACTORS.map(([name, re]) => [name, new RegExp(`\\b(${re})\\s+(\\w+\\s+)?${HIT}\\b|\\b(${re})\\s+(greift|greifen|beschießt|beschiesst|attackiert|attacks?|strikes?|fires?|launch(es|ed)?|hits?|bombs?|shells?|droht|drohen|threatens?|threatened|warns?|vows?)\\b`, 'i')]);
 function angreiferVon(n) {
+  // Drohung: wer zuerst im Titel steht, droht (z. B. „Iran droht Israel …“)
+  if (isDrohung(n)) {
+    let best = null, pos = 1e9;
+    for (const [name, re] of ACTORS) { const m = new RegExp(`\\b(${re})\\b`, 'i').exec(n.titel); if (m && m.index < pos) { pos = m.index; best = name; } }
+    return best || '';
+  }
   const s = n.titel + ' ' + n.text;
   for (const [name, re] of ACTOR_RE) if (re.test(s)) return name;
   return '';
 }
 
+// --- Kurztext: höchstens 2 Sätze bzw. ca. 240 Zeichen, der ganze Artikel ist über den Link erreichbar ---
+function kurz(s) {
+  s = (s || '').replace(/\s+/g, ' ').trim();
+  if (s.length <= 240) return s;
+  const saetze = s.match(/[^.!?]+[.!?]+["“”»«']?(\s|$)/g) || [];
+  let out = '';
+  for (const x of saetze) { if (out && (out + x).length > 240) break; out += x; if (out.length > 140) break; }
+  out = out.trim();
+  return out && out.length <= 260 ? out : s.slice(0, 230).replace(/\s+\S*$/, '') + ' …';
+}
+
 // --- Kategorie und Wichtigkeit ---
 const KAT = [
-  ['krieg', /krieg|\bwar (in|on|with|against|crimes?)\b|civil war|\bat war\b|warfare|angriff|attack|rakete|missile|drohne|drone|armee|army|milit|soldat|soldier|front\b|gefecht|fighting|truppen|troops|waffenruhe|ceasefire|terror|anschlag|hamas|hisbollah|hezbollah|bomb|beschuss|shelling|invasion|rebell/],
+  ['krieg', /krieg|\bwar (in|on|with|against|crimes?)\b|strikes? (on|in|kill|hit|batter|target)|civil war|\bat war\b|warfare|angriff|attack|rakete|missile|drohne|drone|armee|army|milit|soldat|soldier|front\b|gefecht|fighting|truppen|troops|waffenruhe|ceasefire|terror|anschlag|hamas|hisbollah|hezbollah|bomb|beschuss|shelling|invasion|rebell/],
   ['krise', /erdbeben|earthquake|(ue|ü)berschwemm|hochwasser|flood|sturm\b|storm|hurrikan|hurricane|taifun|typhoon|zyklon|cyclone|waldbrand|wildfire|vulkan|volcan|ungl(ue|ü)ck|explosion|absturz|crash|lawine|avalanche|d(ue|ü)rre|drought|tsunami|epidemi|ausbruch|outbreak|tote\b|dead\b|killed|todesopfer/],
   ['sport', /fussball|football|soccer|bundesliga|olymp|tennis|\bski|weltmeister|world cup|formel 1|formula 1|super league|champions league|\bnba\b|\bnfl\b|cricket|rugby|turnier|tournament|handball|eishockey|hockey|basketball|volleyball|\bem\b|\bwm\b|\bipl\b|spieltag|meisterschaft|championship|grand slam|marathon|biathlon|langlauf|leichtathletik/],
   ['kultur', /kultur|culture|\bfilm|kino|cinema|musik|music|\bkunst(\b|ausstell|werk|ler|markt|halle)|\bart\b|festival|\bbuch\b|\bbook|theater|theatre|museum|oscar|grammy|premiere|serie\b/],
@@ -1104,14 +1220,19 @@ const KAT = [
 ];
 const PATH = [['sport', /\/sport/], ['wirtschaft', /\/wirtschaft|\/business|\/economy|\/economie/], ['tech', /\/wissen|\/science|\/technolog|\/tech\//],
   ['kultur', /\/kultur|\/culture|\/arts|\/entertainment/], ['klima', /\/klima|\/environment|\/climate|\/planet/]];
+// Politik rund um Kriege (Gipfel, Gespräche, Aussagen, Sanktionen, Gesetze) gehört zu Politik, nicht zu Krieg.
+// Krieg bleibt nur, wenn im Titel wirklich gekämpft, angegriffen oder getötet wird.
+const POL_RE = /prasident|president|kanzler|chancellor|minister|regierung|government|parlament|parliament|kongress|congress|senat|gipfel|summit|treffen|meeting|gesprach|talks|verhandl|negotiat|abkommen|\bdeal\b|sanktion|sanction|fordert|calls for|\bsagt|\bsays\b|said\b|erklart|kritik|criticis|warnt|warns|diplomat|botschaft|embassy|wahl|election|abstimm|\bvote|beitritt|accession|hilfe|\baid\b|unterstutz|support|friedensplan|peace plan|friedens|peace|gesetz|\blaw\b|haushalt|budget|\beu\b|nato|uno\b|\bun\b|vereinte nationen|united nations|selenskyj|zelensky|putin|trump|macron|merz|starmer|erdogan|netanjahu|netanyahu|von der leyen|meloni|\bmodi\b|\bxi\b|kreml|kremlin|white house|weisses haus|pentagon chief|reservist|wehrpflicht|conscription/;
+const COMBAT_RE = /angriff|attack|strike|rakete|missile|drohne|drone|beschuss|shelling|gefecht|fighting|kampfe|clashes|offensive|bomb|totet|killed|\btote\b|\bdead\b|verletzt|wounded|explosion|invasion|vorstoss|advance|ruckt vor|erobert|captured|abgeschossen|shot down|massaker|massacre/;
 function kategorie(n) {
-  const t = ' ' + norm(n.titel + ' ' + n.text) + ' ';
+  const t = ' ' + norm(n.titel + ' ' + n.text) + ' ', ti = ' ' + norm(n.titel) + ' ';
   if (isTerror(n)) return 'krieg';
   // Sport/Kultur zuerst (sonst wird „Angriff auf den Tabellenführer“ zu Krieg); Technik vor Kultur
   const sk = PATH.slice(0, 1).concat(PATH.slice(3, 4)).find(([, re]) => re.test(n.link));
   if (sk) return sk[0];
   if (KAT[2][1].test(t)) return 'sport';
-  if (KAT[0][1].test(t)) return 'krieg';
+  if (/cyber|hacker/.test(ti)) return 'tech';   // Cyberangriffe sind Technik, kein Krieg
+  if (KAT[0][1].test(t)) return POL_RE.test(ti) && !COMBAT_RE.test(ti) ? 'politik' : 'krieg';
   for (const [c, re] of PATH) if (re.test(n.link)) return c;
   for (const [c, re] of [KAT[1], KAT[4], KAT[3], KAT[5], KAT[6]]) if (re.test(t)) return c;
   return 'politik';
@@ -1121,7 +1242,7 @@ function kategorie(n) {
 // 2 = mittel: übrige Politik, Wirtschaft, Wissenschaft, Klima · 1 = unwichtig: Sport, Kultur
 function wichtigkeit(n) {
   const t = norm(n.titel);
-  if (isAlarm(n) || /eilmeldung|breaking/.test(t)) return 4;
+  if (alarmRaw(n) || /eilmeldung|breaking/.test(t)) return 4;
   if ((n.cat === 'krieg' || n.cat === 'krise') && /\btote\b|\bdead\b|killed|todesopfer|getotet|erdbeben|earthquake|tsunami/.test(t)) return 4;
   if (n.cat === 'krieg' || n.cat === 'krise') return 3;
   if (/\bwahl|election|prasident|president|regierung|government|kanzler|premierminister|prime minister|gipfel|summit|zentralbank|central bank|\bezb\b|\bfed\b|rucktritt|resign|sanktion|sanction/.test(t)) return 3;
@@ -1150,11 +1271,12 @@ function mergeNews(items) {
   for (const it of items) {
     if (byLink.has(it.link)) continue;
     const n = {...it, real: true};
+    n.text = kurz(n.text);
     n.cat = kategorie(n);
     const g = locate(n);
     if (g) Object.assign(n, g); else { n.ort = 'ohne Ortsangabe'; n.noGeo = true; }
     n.w = wichtigkeit(n);
-    if (n.cat === 'krieg' && isAlarm(n) && !isTerror(n)) { const a = angreiferVon(n); if (a && a !== n.ort) n.angreifer = a; }
+    if (alarmRaw(n) && !isTerror(n)) { const a = angreiferVon(n); if (a && a !== n.ort) n.angreifer = a; }
     byLink.set(n.link, n); neu++;
   }
   liveNews = [...byLink.values()].filter(n => Date.now() - n.t < ARCH_TAGE * 24 * H).sort((a, b) => b.t - a.t);
@@ -1205,7 +1327,8 @@ function newsStatus() {
 }
 function startNews() {
   liveNews = loadArchive().map(n => ({...n, real: true}));
-  liveNews.forEach(n => { n.w = wichtigkeit(n); });   // Wichtigkeit immer nach den aktuellen Regeln
+  // Kategorie, Kürzung und Wichtigkeit immer nach den aktuellen Regeln
+  liveNews.forEach(n => { n.text = kurz(n.text); n.cat = kategorie(n); n.w = wichtigkeit(n); if (!alarmRaw(n)) delete n.angreifer; });
   if (liveNews.length) { rebuildNews(); draw(); }
   newsStatus();
   pullNews();
