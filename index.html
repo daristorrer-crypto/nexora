@@ -56,6 +56,23 @@ svg.ic{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2.2;str
 #res .h{font-size:13px;color:var(--dim);padding:8px 10px 2px}
 .dot{width:10px;height:10px;border-radius:50%;flex:none;background:var(--k,#e8fdff);box-shadow:0 0 6px var(--k,#38e8ff)}
 #src{font-size:13px;color:var(--dim);margin-top:8px}
+#archiv{left:50%;top:84px;transform:translateX(-50%);width:min(640px,calc(100vw - 24px));padding:14px;display:none}
+#archiv.on{display:block;z-index:6}
+#archiv #arl{display:block}
+#archiv #arl li{flex:none;height:auto;display:block}
+#archiv #arl button{clip-path:none;border:0;border-radius:6px;min-height:0;height:auto;box-shadow:none}
+#archiv h2{margin:0 0 10px;font:700 20px Rajdhani,sans-serif;letter-spacing:.14em;color:#e8fdff}
+.af{display:flex;gap:8px;flex-wrap:wrap}
+.af input{flex:1 1 200px;font:600 16px Rajdhani,sans-serif;color:#e8fdff;background:#000;border:1px solid rgba(56,232,255,.5);border-radius:10px;padding:8px 10px;min-height:42px}
+.af select{flex:0 1 auto;min-height:42px}
+#arl{list-style:none;margin:10px 0 0;padding:0;max-height:min(58vh,480px);overflow-y:auto}
+#arl .h{font-size:13px;color:var(--dim);padding:10px 10px 4px;position:sticky;top:0;background:#001a22;z-index:1}
+#arl button{width:100%;text-align:left;display:grid;grid-template-columns:auto auto 1fr;gap:2px 10px;align-items:center;padding:8px 10px;border-color:transparent;background:none;color:#dffbff}
+#arl button:hover,#arl button:focus-visible{background:rgba(56,232,255,.12)}
+#arl time{color:var(--dim);font-size:13px}
+#arl small{grid-column:3;color:var(--dim);font-size:12px}
+#arl .live small b{color:#3dff8a;font-weight:600}
+#arn{font-size:12px;color:var(--dim);margin-top:8px}
 #tip{position:fixed;pointer-events:none;padding:4px 10px;border:1px solid rgba(56,232,255,.5);border-radius:8px;background:rgba(0,14,20,.85);font-size:14px;display:none}
 #load{position:fixed;inset:0;display:grid;place-items:center;font:600 18px Orbitron,sans-serif;color:var(--c);letter-spacing:.1em}
 #prog{position:fixed;left:16px;bottom:calc(var(--ch,70px) + 60px);font-size:13px;color:var(--dim)}
@@ -118,7 +135,7 @@ body.noBottom #bottom{background:none;padding-bottom:calc(8px + env(safe-area-in
 #scan{position:fixed;left:50%;top:50%;border-radius:50%;pointer-events:none;transform:translate(-50%,-50%);border:1px solid rgba(56,232,255,.16);display:none}
 /* News-Pins: Karten-Pin in Kategoriefarbe mit Symbol, größer je wichtiger */
 .pin{pointer-events:auto;cursor:pointer;position:relative;width:0;height:0;--z:26px}
-.pin.w1{--z:22px}.pin.w3{--z:36px}
+.pin.w1{--z:22px}.pin.w3{--z:32px}.pin.w4{--z:38px}
 .pin b{position:absolute;left:calc(var(--z) / -2);top:calc(var(--z) * -1.32);width:var(--z);height:var(--z);border-radius:50% 50% 50% 0;transform:rotate(-45deg);display:grid;place-items:center;
   background:radial-gradient(circle at 30% 30%,rgba(255,255,255,.55),transparent 55%),var(--k);border:2px solid rgba(255,255,255,.9);box-shadow:0 0 10px var(--k),0 0 22px var(--k);animation:drop .45s cubic-bezier(.3,1.5,.5,1)}
 .pin svg{width:58%;height:58%;transform:rotate(45deg);stroke:#00161c;fill:none;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
@@ -137,7 +154,7 @@ body.noBottom #bottom{background:none;padding-bottom:calc(8px + env(safe-area-in
 @keyframes fl{0%,100%,46%,50%{opacity:1}48%{opacity:.6}49%{opacity:.9}}
 .moon s{position:absolute;inset:0;border-radius:50%;background:rgba(0,8,12,.88)}
 .moon span{font:700 13px Rajdhani,sans-serif;color:#dffbff;text-shadow:0 0 6px #38e8ff}
-@media(max-width:600px){h1{font-size:22px}#clock b{font-size:17px}#panel{top:auto;bottom:calc(var(--ch,70px) + 8px)}#tools{top:104px;transform:none;right:12px}#search{top:72px}}
+@media(max-width:600px){h1{font-size:22px}#clock b{font-size:17px}#panel{top:auto;bottom:calc(var(--ch,70px) + 8px)}#tools{top:104px;transform:none;right:12px}#search,#archiv{top:72px}}
 @media(prefers-reduced-motion:reduce){.live,.pl i,.pl span,#fx,#fx::after,.pin b,.pin i::after{animation:none}}
 @media(max-width:600px){#coord{font-size:10px}#hud i{width:22px;height:22px}}
 /* Stiller Alarm (ohne Ton) */
@@ -205,6 +222,7 @@ button[aria-pressed=true]{background:linear-gradient(180deg,rgba(56,232,255,.38)
 <div id="tools">
   <button id="tt" class="fold" aria-label="Seitenleiste ein- oder ausklappen" title="Leiste einklappen" aria-expanded="true">›</button>
   <button id="sb" aria-label="Suche nach Orten und News" title="Suche"><svg class="ic" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg></button>
+  <button id="arb" aria-label="Archiv – alle alten Meldungen" title="Archiv"><svg class="ic" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="5" rx="1"/><path d="M5 9v10h14V9M10 13h4"/></svg></button>
   <button id="zi" aria-label="Hineinzoomen">+</button>
   <button id="zo" aria-label="Herauszoomen">−</button>
   <button id="rot" aria-label="Dreh-Modus" title="Dreh-Modus" aria-pressed="false">⟳</button>
@@ -237,6 +255,17 @@ button[aria-pressed=true]{background:linear-gradient(180deg,rgba(56,232,255,.38)
   <ul id="res"></ul>
   <div id="src">Ortsdaten: GeoNames.org (CC BY 4.0) – alle Orte ab 1.000 Einwohnern</div>
 </section>
+<section id="archiv" class="card" role="dialog" aria-label="Archiv">
+  <button class="x" id="arx" aria-label="Archiv schließen">×</button>
+  <h2>ARCHIV</h2>
+  <div class="af">
+    <input id="arq" type="search" placeholder="Im Archiv suchen (Titel, Ort, Sender) …" autocomplete="off" aria-label="Im Archiv suchen">
+    <select id="arc" aria-label="Kategorie"><option value="">Alle Kategorien</option></select>
+    <select id="arw" aria-label="Wichtigkeit"><option value="">Jede Wichtigkeit</option><option value="4">Sehr wichtig</option><option value="3">Wichtig</option><option value="2">Mittel</option><option value="1">Unwichtig</option></select>
+  </div>
+  <ul id="arl"></ul>
+  <div id="arn"></div>
+</section>
 <div id="tip"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js"></script>
@@ -262,24 +291,29 @@ const CATS = [
 const catOf = id => CATS.find(c => c.id === id);
 const on = new Set(CATS.map(c => c.id));
 const H = 36e5;
-const KEEP_H = 12;  // unwichtige News (Wichtigkeit 1–2) verschwinden nach 12 h vom Globus, bleiben aber im Archiv
-
-// Wichtigkeit w: 1 = klein, 2 = mittel, 3 = sehr wichtig (bleibt auf dem Globus)
-// Beispielmeldungen – keine echten Nachrichten. Später nur seriöse Quellen (z. B. Tagesschau, ZDF, DW, Reuters, AP, BBC).
+// Wichtigkeit w: 1 = unwichtig, 2 = mittel, 3 = wichtig, 4 = sehr wichtig
+// Wie lange eine Meldung auf dem Globus bleibt (Minuten): [ohne Aufruf – ab Veröffentlichung, nach Aufruf – ab dem Anschauen]
+// Danach verschwindet sie vom Globus und bleibt im Archiv.
+const LIFE = {1: [40, 15], 2: [60, 25], 3: [120, 45], 4: [240, 180]};
+const W_NAME = ['', 'Unwichtig', 'Mittel', 'Wichtig', 'Sehr wichtig'];
+// Beispielmeldungen – keine echten Nachrichten (nur dort, wo der Nachrichtendienst fehlt, z. B. auf claude.ai)
 const DEMO = [
-  {cat:'politik', w:3, lat:52.52, lng:13.40, ort:'Berlin', titel:'Beispiel: Bundestag beschließt Haushalt', sender:'Beispielsender', h:0.2},
-  {cat:'tech', w:2, lat:37.77, lng:-122.42, ort:'San Francisco', titel:'Beispiel: Neues KI-Modell vorgestellt', sender:'Beispielsender', h:1},
-  {cat:'klima', w:3, lat:-3.47, lng:-62.37, ort:'Amazonas', titel:'Beispiel: Neue Messung zur Regenwaldfläche', sender:'Beispielsender', h:3},
-  {cat:'sport', w:1, lat:-33.87, lng:151.21, ort:'Sydney', titel:'Beispiel: Heimsieg im Stadion', sender:'Beispielsender', h:5},
-  {cat:'wirtschaft', w:2, lat:35.68, lng:139.69, ort:'Tokio', titel:'Beispiel: Börse eröffnet im Plus', sender:'Beispielsender', h:2},
-  {cat:'kultur', w:1, lat:48.86, lng:2.35, ort:'Paris', titel:'Beispiel: Neue Ausstellung eröffnet', sender:'Beispielsender', h:8},
-  {cat:'krise', w:3, lat:-6.2, lng:106.85, ort:'Jakarta', titel:'Beispiel: Starke Regenfälle und Überschwemmungen', sender:'Beispielsender', h:4},
+  {cat:'politik', w:4, lat:52.52, lng:13.40, ort:'Berlin', titel:'Beispiel: Bundestag beschließt Haushalt', sender:'Beispielsender', h:0.2},
+  {cat:'tech', w:2, lat:37.77, lng:-122.42, ort:'San Francisco', titel:'Beispiel: Neues KI-Modell vorgestellt', sender:'Beispielsender', h:0.5},
+  {cat:'klima', w:3, lat:-3.47, lng:-62.37, ort:'Amazonas', titel:'Beispiel: Neue Messung zur Regenwaldfläche', sender:'Beispielsender', h:1},
+  {cat:'sport', w:1, lat:-33.87, lng:151.21, ort:'Sydney', titel:'Beispiel: Heimsieg im Stadion', sender:'Beispielsender', h:0.3},
+  {cat:'wirtschaft', w:2, lat:35.68, lng:139.69, ort:'Tokio', titel:'Beispiel: Börse eröffnet im Plus', sender:'Beispielsender', h:0.6},
+  {cat:'kultur', w:1, lat:48.86, lng:2.35, ort:'Paris', titel:'Beispiel: Neue Ausstellung eröffnet', sender:'Beispielsender', h:0.4},
+  {cat:'krise', w:4, lat:-6.2, lng:106.85, ort:'Jakarta', titel:'Beispiel: Starke Regenfälle und Überschwemmungen', sender:'Beispielsender', h:2},
   {cat:'sport', w:1, lat:51.51, lng:-0.13, ort:'London', titel:'Beispiel: Pokalspiel endet unentschieden (Archiv)', sender:'Beispielsender', h:20},
   {cat:'wirtschaft', w:2, lat:40.71, lng:-74.01, ort:'New York', titel:'Beispiel: Quartalszahlen veröffentlicht (Archiv)', sender:'Beispielsender', h:30}
 ].map(n => ({...n, text: 'Dies ist eine Beispielmeldung zum Testen der Pins.', t: Date.now() - n.h * H}));
 let news = [];  // alle Meldungen inkl. Archiv
-// sehr wichtige bleiben 48 h auf dem Globus, alle anderen 12 h – danach nur noch im Archiv (Suche)
-const live = n => Date.now() - n.t < (n.w >= 3 ? 48 : KEEP_H) * H;
+// Ist die Meldung noch auf dem Globus? Angesehen → Zeit ab dem Anschauen, sonst ab Veröffentlichung
+const live = n => {
+  const [ohne, nach] = LIFE[n.w] || LIFE[2];
+  return n.opened ? Date.now() < n.opened + nach * 6e4 : Date.now() - n.t < ohne * 6e4;
+};
 const ago = t => { const m = Math.round((Date.now() - t) / 6e4); return m < 60 ? `vor ${m} Min.` : m < 1440 ? `vor ${Math.round(m / 60)} Std.` : new Date(t).toLocaleDateString('de-DE'); };
 
 $('cats').innerHTML = CATS.map(c => `<button aria-pressed="true" data-id="${c.id}" style="--k:${c.c}"><i></i>${c.name}</button>`).join('');
@@ -568,7 +602,7 @@ const alarmArt = n => isTerror(n) ? 'Terroranschlag' : /drohne/i.test(n.titel) ?
 const seenAlarm = new Set();
 let alarmNews = null;
 function checkAlarm() {
-  const a = news.filter(n => isAlarm(n) && Date.now() - n.t < 6 * H && !n.seen).sort((x, y) => y.t - x.t)[0];
+  const a = news.filter(n => isAlarm(n) && live(n) && !n.seen).sort((x, y) => y.t - x.t)[0];
   if (!a) { document.body.classList.remove('alarm'); return; }
   alarmNews = a;
   $('at').textContent = 'ALARM · ' + alarmArt(a);
@@ -692,7 +726,7 @@ moonEl.node.addEventListener('click', e => { e.stopPropagation(); openMoon(); })
 function draw() {
   // Übersicht statt Pin-Teppich: alle sehr wichtigen, dazu die neuesten mittleren und kleinen (Rest über die Lupe)
   const all = news.filter(n => on.has(n.cat) && live(n) && !n.noGeo).sort((a, b) => b.t - a.t);
-  const cap = {3: 999, 2: mobile ? 35 : 60, 1: mobile ? 8 : 15}, cnt = {1: 0, 2: 0, 3: 0};
+  const cap = {4: 999, 3: 999, 2: mobile ? 35 : 60, 1: mobile ? 15 : 30}, cnt = {1: 0, 2: 0, 3: 0, 4: 0};
   const vis = all.filter(n => isAlarm(n) || cnt[n.w]++ < cap[n.w]);
   const now = new Date();
   const s = sun(now), m = moon(now);
@@ -758,7 +792,9 @@ function open(n) {
   cur = n;
   const c = n.k || catOf(n.cat);
   $('pk').style.setProperty('--k', c.c);
-  $('pk').querySelector('span').textContent = c.name + ' · ' + n.ort + (n.w ? ' · ' + ['', 'Wichtigkeit niedrig', 'Wichtigkeit mittel', 'Sehr wichtig'][n.w] : '') + (n.t && !live(n) ? ' · Archiv' : '');
+  // Angesehen: ab jetzt läuft die kürzere „nach Aufruf“-Zeit (nur wenn die Meldung noch auf dem Globus ist)
+  if (n.t && !n.opened && live(n)) { n.opened = Date.now(); if (n.real) saveArchive(); }
+  $('pk').querySelector('span').textContent = c.name + ' · ' + n.ort + (n.w ? ' · ' + W_NAME[n.w] : '') + (n.t && !live(n) ? ' · Archiv' : '');
   $('ph').textContent = n.titel;
   whoLine($('pw'), n, !!n.cat && isAlarm(n));
   if (n.cat && isAlarm(n)) { markSeen(n); if (alarmNews === n) document.body.classList.remove('alarm'); }
@@ -931,6 +967,52 @@ $('res').addEventListener('click', e => {
   setTimeout(draw, 1250);
 });
 
+/* ---------- Archiv: alle Meldungen, auch die vom Globus verschwundenen ---------- */
+$('arc').append(...CATS.map(c => Object.assign(document.createElement('option'), {value: c.id, textContent: c.name})));
+const openArchiv = () => { closeSearch(); $('archiv').classList.add('on'); renderArchiv(); $('arq').focus(); };
+const closeArchiv = () => $('archiv').classList.remove('on');
+$('arb').onclick = () => $('archiv').classList.contains('on') ? closeArchiv() : openArchiv();
+$('arx').onclick = closeArchiv;
+$('sb').addEventListener('click', closeArchiv);
+addEventListener('keydown', e => { if (e.key === 'Escape') closeArchiv(); });
+let archHits = [];
+function renderArchiv() {
+  const q = norm($('arq').value.trim()), kat = $('arc').value, w = +$('arw').value;
+  const alle = news.filter(n => n.t && (!kat || n.cat === kat) && (!w || n.w === w)
+    && (!q || norm(n.titel + ' ' + n.ort + ' ' + n.sender + ' ' + (n.text || '')).includes(q))).sort((a, b) => b.t - a.t);
+  archHits = alle.slice(0, 400);
+  const ul = $('arl'); ul.replaceChildren();
+  const heute = new Date().toDateString(), gestern = new Date(Date.now() - 864e5).toDateString();
+  let tag = '';
+  archHits.forEach((n, i) => {
+    const d = new Date(n.t), ds = d.toDateString();
+    if (ds !== tag) {
+      tag = ds;
+      const h = document.createElement('li'); h.className = 'h';
+      h.textContent = ds === heute ? 'Heute' : ds === gestern ? 'Gestern' : d.toLocaleDateString('de-DE', {weekday: 'long', day: 'numeric', month: 'long'});
+      ul.append(h);
+    }
+    const li = document.createElement('li'), bt = document.createElement('button');
+    bt.dataset.i = i; if (live(n)) bt.className = 'live';
+    const dot = document.createElement('span'); dot.className = 'dot'; dot.style.setProperty('--k', catOf(n.cat).c);
+    const tm = document.createElement('time'); tm.textContent = d.toLocaleTimeString('de-DE', {hour: '2-digit', minute: '2-digit'});
+    const tx = document.createElement('span'); tx.textContent = n.titel;
+    const sm = document.createElement('small');
+    const st = document.createElement('b'); st.textContent = live(n) ? '● auf dem Globus' : n.opened ? 'angesehen' : '';
+    sm.append([n.sender, n.ort, W_NAME[n.w]].filter(Boolean).join(' · ') + (st.textContent ? ' · ' : ''), st);
+    bt.append(dot, tm, tx, sm); li.append(bt); ul.append(li);
+  });
+  $('arn').textContent = alle.length
+    ? `${alle.length} Meldungen` + (alle.length > archHits.length ? ` – die neuesten ${archHits.length} angezeigt, Suche eingrenzen für ältere` : '') + ` · gespeichert auf diesem Gerät, bis ${ARCH_TAGE} Tage zurück`
+    : 'Keine Meldungen gefunden.';
+}
+['arq', 'arc', 'arw'].forEach(id => $(id).addEventListener('input', () => { clearTimeout(renderArchiv.t); renderArchiv.t = setTimeout(renderArchiv, 120); }));
+$('arl').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const n = archHits[+b.dataset.i]; if (!n) return;
+  closeArchiv(); open(n);
+});
+
 /* ---------- Echte News (seriöse Sender weltweit, jede Minute) ---------- */
 // Auf der eigenen Website (Netlify) liefert /api/news alle Sender. Fehlt der Dienst, holt Nexora
 // direkt die Sender, die das erlauben. Auf claude.ai blockiert die Sicherheitsregel beides → Beispiele.
@@ -1034,24 +1116,30 @@ function kategorie(n) {
   for (const [c, re] of [KAT[1], KAT[4], KAT[3], KAT[5], KAT[6]]) if (re.test(t)) return c;
   return 'politik';
 }
+// 4 = sehr wichtig: Angriffe, Terror, Eilmeldungen, Katastrophen/Krieg mit Toten
+// 3 = wichtig: übrige Krieg-/Katastrophen-Meldungen, Wahlen, Regierungen, Gipfel, Zentralbanken
+// 2 = mittel: übrige Politik, Wirtschaft, Wissenschaft, Klima · 1 = unwichtig: Sport, Kultur
 function wichtigkeit(n) {
-  if (isAlarm(n)) return 3;
   const t = norm(n.titel);
-  if (/eilmeldung|breaking|\btote\b|\bdead\b|killed|todesopfer|erdbeben|earthquake/.test(t) && (n.cat === 'krieg' || n.cat === 'krise')) return 3;
+  if (isAlarm(n) || /eilmeldung|breaking/.test(t)) return 4;
+  if ((n.cat === 'krieg' || n.cat === 'krise') && /\btote\b|\bdead\b|killed|todesopfer|getotet|erdbeben|earthquake|tsunami/.test(t)) return 4;
+  if (n.cat === 'krieg' || n.cat === 'krise') return 3;
+  if (/\bwahl|election|prasident|president|regierung|government|kanzler|premierminister|prime minister|gipfel|summit|zentralbank|central bank|\bezb\b|\bfed\b|rucktritt|resign|sanktion|sanction/.test(t)) return 3;
   return n.cat === 'sport' || n.cat === 'kultur' ? 1 : 2;
 }
 
-// --- Archiv im Browser (7 Tage) ---
-const STORE = 'nexora-news-v1';
+// --- Archiv im Browser (30 Tage): alles, was je auf dem Globus war ---
+const STORE = 'nexora-news-v1', ARCH_TAGE = 30;
 function loadArchive() {
-  try { return (JSON.parse(localStorage.getItem(STORE)) || []).filter(n => Date.now() - n.t < 7 * 24 * H); } catch (e) { return []; }
+  try { return (JSON.parse(localStorage.getItem(STORE)) || []).filter(n => Date.now() - n.t < ARCH_TAGE * 24 * H); } catch (e) { return []; }
 }
 function saveArchive() {
-  try {
-    const keep = liveNews.slice(0, 900).map(({titel, text, link, t, sender, land, lang, lat, lng, lat0, lng0, ort, cat, w, seen, noGeo, angreifer}) =>
-      ({titel, text, link, t, sender, land, lang, lat: lat0 ?? lat, lng: lng0 ?? lng, ort, cat, w, seen, noGeo, angreifer}));
-    localStorage.setItem(STORE, JSON.stringify(keep));
-  } catch (e) {}
+  const keep = liveNews.slice(0, 4000).map(({titel, text, link, t, sender, land, lang, lat, lng, lat0, lng0, ort, cat, w, seen, opened, noGeo, angreifer}) =>
+    ({titel, text: (text || '').slice(0, 300), link, t, sender, land, lang, lat: lat0 ?? lat, lng: lng0 ?? lng, ort, cat, w, seen, opened, noGeo, angreifer}));
+  // Speicher voll? Dann die ältesten weglassen, bis es passt
+  for (let n = keep.length; n > 0; n = Math.floor(n * 0.75)) {
+    try { localStorage.setItem(STORE, JSON.stringify(keep.slice(0, n))); return; } catch (e) {}
+  }
 }
 
 // Meldungen übernehmen: Ort + Kategorie bestimmen, gleiche Orte leicht auffächern
@@ -1069,7 +1157,7 @@ function mergeNews(items) {
     if (n.cat === 'krieg' && isAlarm(n) && !isTerror(n)) { const a = angreiferVon(n); if (a && a !== n.ort) n.angreifer = a; }
     byLink.set(n.link, n); neu++;
   }
-  liveNews = [...byLink.values()].filter(n => Date.now() - n.t < 7 * 24 * H).sort((a, b) => b.t - a.t);
+  liveNews = [...byLink.values()].filter(n => Date.now() - n.t < ARCH_TAGE * 24 * H).sort((a, b) => b.t - a.t);
   const spot = new Map();   // mehrere Meldungen am selben Ort: kleine Spirale statt Stapel
   for (const n of liveNews) {
     if (n.noGeo) continue;
@@ -1101,10 +1189,10 @@ async function pullNews() {
   saveArchive(); rebuildNews(); newsStatus(); draw();
 }
 function newsStatus() {
-  const live = liveNews.filter(n => Date.now() - n.t < 24 * H).length;
+  const jetzt = liveNews.filter(n => !n.noGeo && live(n)).length;
   if (newsState.ok) {
     const zeit = new Date(newsState.stand).toLocaleTimeString('de-DE', {hour: '2-digit', minute: '2-digit'});
-    $('msg').textContent = `LIVE · ${newsState.quellen} seriöse Sender · ${live} Meldungen in 24 h · Stand ${zeit} · alle über die Lupe`;
+    $('msg').textContent = `LIVE · ${newsState.quellen} seriöse Sender · ${jetzt} aktuelle Meldungen · Stand ${zeit} · ältere im Archiv`;
     // Echte News laufen → keine Test-Teile mehr (Beispiele und Test-Alarm weg)
     if (demoOn || testNews.length) { demoOn = false; testNews = []; rebuildNews(); }
     $('demo').hidden = $('atest').hidden = true;
@@ -1117,6 +1205,7 @@ function newsStatus() {
 }
 function startNews() {
   liveNews = loadArchive().map(n => ({...n, real: true}));
+  liveNews.forEach(n => { n.w = wichtigkeit(n); });   // Wichtigkeit immer nach den aktuellen Regeln
   if (liveNews.length) { rebuildNews(); draw(); }
   newsStatus();
   pullNews();
@@ -1132,7 +1221,8 @@ function tick() {
   $('t').textContent = d.toLocaleTimeString('de-DE', {hour: '2-digit', minute: '2-digit', second: '2-digit'});
 }
 tick(); setInterval(tick, 1000);
-setInterval(draw, 60000);  // Sonne, Mond und 12-h-Regel jede Minute
+// jede Minute: Sonne, Mond, abgelaufene Pins vom Globus nehmen, Zähler und offenes Archiv auffrischen
+setInterval(() => { draw(); if (newsState.ok) newsStatus(); if ($('archiv').classList.contains('on')) renderArchiv(); }, 60000);
 
 /* ---------- Laden ---------- */
 Promise.all([fetch('data/countries-50m.json').then(r => r.json()), fetch('data/places-top.json').then(r => r.json())])
