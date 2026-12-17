@@ -1,0 +1,1151 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Nexora</title>
+<meta name="claude:search" content="Nexora ist ein drehbarer 3D-Globus im Hologramm-Stil: eine leuchtend cyanfarbene Erde auf schwarzem Grund mit Mond, Sonnenpunkt und Ortschaften, die beim Hineinzoomen aufploppen. Farbige News-Pins je Kategorie, größer je wichtiger, lassen sich antippen und vorlesen; eine Lupe sucht Orte und Meldungen samt Archiv. Erinnert an eine Sci-Fi-Weltkarte oder ein Kommandozentralen-Display.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=Orbitron:wght@600;800&family=Michroma&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--c:#38e8ff;--c2:#9ff6ff;--dim:#3a95a6}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:#000;color:var(--c2);font:600 16px/1.4 Rajdhani,system-ui,sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent}
+#globe{position:fixed;inset:0}
+#fx{position:fixed;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(56,232,255,.04) 0 1px,transparent 1px 3px),radial-gradient(ellipse at center,transparent 50%,#000 100%)}
+header{position:fixed;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:16px 20px;pointer-events:none}
+header>*{pointer-events:auto}
+h1{margin:0;font:800 30px/1.05 Orbitron,sans-serif;letter-spacing:.12em;color:var(--c);text-shadow:0 0 12px rgba(56,232,255,.8),0 0 30px rgba(56,232,255,.4)}
+#clock{text-align:right;font-size:15px;text-shadow:0 0 8px rgba(56,232,255,.6)}
+#clock b{display:block;font:600 22px Orbitron,sans-serif;color:var(--c)}
+.live{display:inline-block;width:8px;height:8px;border-radius:50%;background:#ff3b5c;box-shadow:0 0 8px #ff3b5c;margin-right:6px;animation:pl 1.6s infinite}
+@keyframes pl{50%{opacity:.25}}
+button{font:inherit;color:var(--c);background:rgba(0,20,26,.7);border:1px solid rgba(56,232,255,.45);border-radius:10px;min-width:44px;min-height:44px;cursor:pointer}
+button:hover{background:rgba(56,232,255,.12)}
+button:focus-visible,input:focus-visible{outline:2px solid var(--c);outline-offset:2px}
+button[aria-pressed=true]{background:rgba(56,232,255,.22);color:#fff}
+#tools{position:fixed;right:16px;top:50%;transform:translateY(-50%);display:grid;gap:10px}
+#tools button{font-size:22px;line-height:1;display:grid;place-items:center}
+svg.ic{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round}
+#bottom{position:fixed;left:0;right:0;bottom:0;display:flex;flex-direction:column;align-items:center;gap:8px;pointer-events:none;background:linear-gradient(transparent,#000 45%)}
+#bottom>*{pointer-events:auto}
+#cats{width:100%;display:flex;flex-wrap:wrap;justify-content:center;gap:6px;padding:12px 10px calc(10px + env(safe-area-inset-bottom));background:linear-gradient(transparent,#000 40%)}
+#cats button{flex:none;display:flex;align-items:center;gap:7px;padding:0 12px;min-height:40px;font-size:15px;color:var(--c2)}
+@media(max-width:600px){#cats button{padding:0 9px;font-size:13px;gap:5px}#cats i{width:9px;height:9px}}
+#cats i{width:11px;height:11px;border-radius:50%;background:var(--k);box-shadow:0 0 8px var(--k)}
+#cats button[aria-pressed=false]{opacity:.4}
+#note{text-align:center;font-size:14px;color:var(--dim);width:min(92vw,520px)}
+#note button{margin-top:6px;padding:0 16px;font-size:15px}
+.card{position:fixed;border:1px solid rgba(56,232,255,.5);border-radius:14px;background:rgba(0,12,18,.88);backdrop-filter:blur(6px);box-shadow:0 0 24px rgba(56,232,255,.25)}
+#panel{left:16px;top:96px;width:min(360px,calc(100vw - 32px));padding:18px;display:none}
+#panel.on,#search.on{display:block}
+.k{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--k)}
+.k i{width:10px;height:10px;border-radius:50%;background:var(--k);box-shadow:0 0 8px var(--k)}
+#panel h2{margin:8px 0 6px;font:700 22px/1.15 Rajdhani,sans-serif;color:#e8fdff}
+#panel p{margin:0 0 10px;font-weight:500;color:#bfeef5}
+.m{font-size:14px;color:var(--dim)}
+.row{display:flex;gap:8px;margin-top:12px}.row button{flex:1}
+.x{position:absolute;top:6px;right:6px;border:0;background:none;font-size:24px}
+#search{left:50%;top:84px;transform:translateX(-50%);width:min(520px,calc(100vw - 24px));padding:14px;display:none}
+#q{width:100%;font:600 18px Rajdhani,sans-serif;color:#e8fdff;background:#000;border:1px solid rgba(56,232,255,.5);border-radius:10px;padding:10px 44px 10px 12px;min-height:46px}
+#res{list-style:none;margin:10px 0 0;padding:0;max-height:min(55vh,440px);overflow-y:auto}
+#res li button{width:100%;text-align:left;display:flex;align-items:center;gap:10px;padding:8px 10px;border-color:transparent;background:none;color:#dffbff}
+#res li button:hover,#res li button:focus-visible{background:rgba(56,232,255,.12)}
+#res small{margin-left:auto;color:var(--dim);font-size:13px;white-space:nowrap}
+#res .h{font-size:13px;color:var(--dim);padding:8px 10px 2px}
+.dot{width:10px;height:10px;border-radius:50%;flex:none;background:var(--k,#e8fdff);box-shadow:0 0 6px var(--k,#38e8ff)}
+#src{font-size:13px;color:var(--dim);margin-top:8px}
+#tip{position:fixed;pointer-events:none;padding:4px 10px;border:1px solid rgba(56,232,255,.5);border-radius:8px;background:rgba(0,14,20,.85);font-size:14px;display:none}
+#load{position:fixed;inset:0;display:grid;place-items:center;font:600 18px Orbitron,sans-serif;color:var(--c);letter-spacing:.1em}
+#prog{position:fixed;left:16px;bottom:calc(var(--ch,70px) + 60px);font-size:13px;color:var(--dim)}
+/* Ortschaften: ploppen beim Näherkommen auf */
+.pl{pointer-events:none;position:relative;width:0;height:0}
+/* Hierarchie wie bei Karten-Apps: l1 Weltstadt … l5 Dorf */
+.pl i{position:absolute;left:calc(var(--s) / -2);top:calc(var(--s) / -2);width:var(--s);height:var(--s);border-radius:50%;background:#bff4fb;animation:pop .3s cubic-bezier(.3,1.6,.5,1)}
+.pl span{position:absolute;left:calc(var(--s) / 2 + 6px);top:50%;margin-top:-.62em;white-space:nowrap;line-height:1.2;color:#cdf6fc;text-shadow:0 0 5px #000;animation:pop .3s cubic-bezier(.3,1.6,.5,1);transform-origin:left center}
+.pl.l1 i{--s:16px;background:none;border:1.5px solid #9ff6ff;transform:rotate(45deg);box-shadow:0 0 10px rgba(56,232,255,.8)}
+.pl.l1 i::after{content:"";position:absolute;inset:3.5px;background:#fff;box-shadow:0 0 8px #38e8ff}
+.pl.l1 span{left:20px;font:800 19px Orbitron,sans-serif;letter-spacing:.05em;text-transform:uppercase;color:#fff;text-shadow:0 0 6px #000,0 0 14px rgba(56,232,255,.9)}
+.pl.l2 i{--s:10px;background:#fff;box-shadow:0 0 8px #38e8ff}
+.pl.l2 span{font:700 18px Rajdhani,sans-serif;color:#effdff;text-shadow:0 0 5px #000,0 0 10px rgba(56,232,255,.7)}
+.pl.l3 i{--s:7px}.pl.l3 span{font:700 15px Rajdhani,sans-serif}
+.pl.l4 i{--s:5px;background:#8fd8e6}.pl.l4 span{font:600 13px Rajdhani,sans-serif;color:#9fe0ec}
+.pl.l5 i{--s:4px;background:#6fbccb}.pl.l5 span{font:600 12px Rajdhani,sans-serif;color:#7fc6d4}
+/* Städte anklickbar → Infos zu Stadt + Land; hell wie die großen Städte */
+.pl.l1,.pl.l2,.pl.l3{pointer-events:auto;cursor:pointer}
+.pl.l1::before,.pl.l2::before,.pl.l3::before{content:"";position:absolute;left:-14px;top:-14px;width:28px;height:28px}
+.pl.l3 i{background:#fff;box-shadow:0 0 8px #38e8ff}
+.pl.l3 span{color:#effdff;text-shadow:0 0 5px #000,0 0 10px rgba(56,232,255,.7)}
+.pl.l1:hover span,.pl.l2:hover span,.pl.l3:hover span{color:#fff;text-shadow:0 0 6px #000,0 0 16px #38e8ff}
+#pf{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin:2px 0 10px;font-size:15px}
+#pf:empty{display:none}
+#pf dt{color:var(--dim);font:600 11px Michroma,sans-serif;letter-spacing:.08em;text-transform:uppercase;padding-top:3px}
+#pf dd{margin:0;color:#e8fcff}
+#pf .h{grid-column:1/-1;margin-top:8px;padding-top:8px;border-top:1px solid rgba(56,232,255,.25);color:var(--c);font:700 12px Michroma,sans-serif;letter-spacing:.14em}
+.pl.sel i{background:#ffe08a;border-color:#ffe08a;box-shadow:0 0 12px #ffc940}
+.pl.sel span{color:#ffe7a8;font:800 18px Rajdhani,sans-serif;text-shadow:0 0 5px #000,0 0 12px rgba(255,201,64,.8)}
+.pl.sel i{--s:10px}
+#voice{flex:1;font:inherit;font-size:15px;color:var(--c);background:#000;border:1px solid rgba(56,232,255,.45);border-radius:10px;min-height:44px;padding:0 8px}
+@keyframes pop{0%{transform:scale(0);opacity:0}100%{transform:scale(1);opacity:1}}
+.moon.off{display:none!important}
+/* Leisten einklappbar */
+.fold{min-height:28px;padding:0 18px;font-size:18px;line-height:1;opacity:.85}
+#tools .fold{font-size:20px}
+body.noTools #tools>:not(.fold),body.noBottom #bottom>:not(.fold){display:none}
+body.noBottom #bottom{background:none;padding-bottom:calc(8px + env(safe-area-inset-bottom))}
+.sun{pointer-events:none;position:relative;width:0;height:0}
+.sun i{position:absolute;left:-5px;top:-5px;width:10px;height:10px;border-radius:50%;background:#ffe08a;box-shadow:0 0 10px #ffc940,0 0 20px #ffc940}
+.sun span{position:absolute;left:9px;top:-9px;font:700 13px Rajdhani,sans-serif;color:#ffe7a8;text-shadow:0 0 6px #000}
+.moon{cursor:pointer;pointer-events:auto;display:grid;justify-items:center;gap:4px;transform:translateY(12px)}
+.moon b{position:relative;display:block;width:40px;height:40px;border-radius:50%;overflow:hidden;outline:1px solid rgba(160,240,255,.6);outline-offset:4px;
+  background:radial-gradient(circle at 30% 34%,rgba(40,110,130,.75) 0 9%,transparent 10%),radial-gradient(circle at 62% 28%,rgba(40,110,130,.6) 0 6%,transparent 7%),
+  radial-gradient(circle at 55% 64%,rgba(40,110,130,.7) 0 12%,transparent 13%),radial-gradient(circle at 26% 70%,rgba(40,110,130,.5) 0 5%,transparent 6%),
+  radial-gradient(circle at 76% 52%,rgba(40,110,130,.5) 0 4%,transparent 5%),repeating-linear-gradient(0deg,rgba(0,40,50,.25) 0 1px,transparent 1px 3px),
+  radial-gradient(circle at 35% 35%,#f2fdff,#9fdbe6 60%,#4aa9bb);box-shadow:0 0 14px rgba(160,240,255,.9),0 0 34px rgba(56,232,255,.5)}
+/* Nachtseite: Stadtlichter golden */
+.pl.night i{background:#ffd98a;box-shadow:0 0 8px #ffb648}
+.pl.night span{color:#ffe9bf;text-shadow:0 0 5px #000,0 0 10px rgba(255,180,70,.6)}
+.pl.l1.night i{background:none;border-color:#ffd98a;box-shadow:0 0 10px rgba(255,180,70,.8)}
+.pl.l1.night i::after{background:#fff3d6;box-shadow:0 0 8px #ffb648}
+/* HUD-Rahmen */
+#hud i{position:fixed;width:34px;height:34px;border:0 solid rgba(56,232,255,.65);pointer-events:none;filter:drop-shadow(0 0 4px rgba(56,232,255,.7))}
+#hud .a{top:8px;left:8px;border-width:2px 0 0 2px}#hud .b{top:8px;right:8px;border-width:2px 2px 0 0}
+#hud .c{bottom:8px;left:8px;border-width:0 0 2px 2px}#hud .d{bottom:8px;right:8px;border-width:0 2px 2px 0}
+#coord{position:fixed;left:16px;bottom:calc(var(--ch,70px) + 8px);font:600 12px Orbitron,sans-serif;letter-spacing:.06em;color:var(--dim);display:grid;gap:2px;pointer-events:none}
+#coord b{color:var(--c);font-weight:600}
+/* Scan-Ring + Projektor */
+#scan{position:fixed;left:50%;top:50%;border-radius:50%;pointer-events:none;transform:translate(-50%,-50%);border:1px solid rgba(56,232,255,.16);display:none}
+/* News-Pins: Karten-Pin in Kategoriefarbe mit Symbol, größer je wichtiger */
+.pin{pointer-events:auto;cursor:pointer;position:relative;width:0;height:0;--z:26px}
+.pin.w1{--z:22px}.pin.w3{--z:36px}
+.pin b{position:absolute;left:calc(var(--z) / -2);top:calc(var(--z) * -1.32);width:var(--z);height:var(--z);border-radius:50% 50% 50% 0;transform:rotate(-45deg);display:grid;place-items:center;
+  background:radial-gradient(circle at 30% 30%,rgba(255,255,255,.55),transparent 55%),var(--k);border:2px solid rgba(255,255,255,.9);box-shadow:0 0 10px var(--k),0 0 22px var(--k);animation:drop .45s cubic-bezier(.3,1.5,.5,1)}
+.pin svg{width:58%;height:58%;transform:rotate(45deg);stroke:#00161c;fill:none;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.pin i{position:absolute;left:-7px;top:-3px;width:14px;height:6px;border-radius:50%;background:var(--k);opacity:.7;box-shadow:0 0 8px var(--k)}
+.pin i::after{content:"";position:absolute;inset:-2px -5px;border-radius:50%;border:2px solid var(--k);animation:pulse 1.8s ease-out infinite}
+.pin.w1 i::after{animation:none;display:none}
+.pin:hover b,.pin:focus-visible b{filter:brightness(1.25)}
+@keyframes drop{0%{transform:translateY(-30px) rotate(-45deg);opacity:0}100%{transform:rotate(-45deg);opacity:1}}
+@keyframes pulse{0%{transform:scale(.6);opacity:1}100%{transform:scale(3);opacity:0}}
+#scan::after{content:"";position:absolute;inset:0;border-radius:50%;background:repeating-conic-gradient(rgba(56,232,255,.45) 0 .5deg,transparent .5deg 5deg);-webkit-mask:radial-gradient(closest-side,transparent 96%,#000 96.5%);mask:radial-gradient(closest-side,transparent 96%,#000 96.5%)}
+@keyframes spin{to{transform:rotate(1turn)}}
+#beam{position:fixed;left:50%;bottom:0;transform:translateX(-50%);pointer-events:none;background:linear-gradient(to top,rgba(56,232,255,.22),rgba(56,232,255,.05) 70%,transparent);clip-path:polygon(44% 100%,56% 100%,100% 0,0 0);display:none}
+#fx::after{content:"";position:absolute;left:0;right:0;top:0;height:18vh;background:linear-gradient(transparent,rgba(56,232,255,.05),transparent);animation:sweep 7s linear infinite}
+@keyframes sweep{from{transform:translateY(-20vh)}to{transform:translateY(110vh)}}
+#fx{animation:fl 5s infinite}
+@keyframes fl{0%,100%,46%,50%{opacity:1}48%{opacity:.6}49%{opacity:.9}}
+.moon s{position:absolute;inset:0;border-radius:50%;background:rgba(0,8,12,.88)}
+.moon span{font:700 13px Rajdhani,sans-serif;color:#dffbff;text-shadow:0 0 6px #38e8ff}
+@media(max-width:600px){h1{font-size:22px}#clock b{font-size:17px}#panel{top:auto;bottom:calc(var(--ch,70px) + 8px)}#tools{top:104px;transform:none;right:12px}#search{top:72px}}
+@media(prefers-reduced-motion:reduce){.live,.pl i,.pl span,#fx,#fx::after,.pin b,.pin i::after{animation:none}}
+@media(max-width:600px){#coord{font-size:10px}#hud i{width:22px;height:22px}}
+/* Stiller Alarm (ohne Ton) */
+#redfx{position:fixed;inset:0;pointer-events:none;box-shadow:inset 0 0 0 3px rgba(255,36,54,.9),inset 0 0 140px rgba(255,20,40,.55);display:none;animation:red 1.2s ease-in-out infinite}
+/* Nach dem ersten Ansehen: nur noch roter Einschlagspunkt */
+.pin.impact b{display:none}
+.pin.impact i{left:-6px;top:-6px;width:12px;height:12px;border-radius:50%;background:#ff2436;opacity:1;box-shadow:0 0 10px #ff2436}
+.pin.impact i::after{display:block;animation:none;inset:-6px;border:1.5px solid rgba(255,36,54,.75)}
+.pin.impact i::before{display:none}
+@keyframes red{50%{opacity:.35}}
+#alarm{position:fixed;left:50%;top:76px;transform:translateX(-50%);width:min(560px,calc(100vw - 24px));display:none;gap:12px;align-items:center;padding:12px 14px;border:2px solid #ff2436;border-radius:14px;background:rgba(40,0,6,.92);box-shadow:0 0 30px rgba(255,36,54,.6);color:#ffe3e6;z-index:5}
+body.alarm #alarm{display:flex}
+#alarm svg{flex:none;width:34px;height:34px;stroke:#ff2436;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;animation:red 1.2s infinite}
+#alarm div{flex:1}
+#alarm b{display:block;font:800 16px Orbitron,sans-serif;letter-spacing:.06em;color:#ff4757}
+#alarm span{font-size:15px}
+#alarm button{color:#ffe3e6;border-color:rgba(255,80,90,.7);background:rgba(255,36,54,.2);padding:0 12px}
+.pin.alarm{--z:42px}
+.pin.alarm b{animation:drop .45s cubic-bezier(.3,1.5,.5,1),red 1.2s 0.45s infinite}
+.pin.alarm i::after{animation-duration:1.1s;border-width:3px}
+.pin.alarm i::before{content:"";position:absolute;inset:-2px -5px;border-radius:50%;border:2px solid var(--k);animation:pulse 1.1s .55s ease-out infinite}
+@media(prefers-reduced-motion:reduce){#redfx,#alarm svg,.pin.alarm b{animation:none}}
+
+/* ===== Sci-Fi-Kommandotisch: abgeschrägte Kanten, dünne Lichtlinien ===== */
+:root{--cut:polygon(9px 0,100% 0,100% calc(100% - 9px),calc(100% - 9px) 100%,0 100%,0 9px)}
+#logo{display:flex;align-items:center;gap:12px;margin:0;font:400 24px/1 Michroma,sans-serif;letter-spacing:.34em;color:#e6fbff;text-shadow:0 0 10px rgba(56,232,255,.9),0 0 26px rgba(56,232,255,.45)}
+#logo svg{width:38px;height:38px;fill:none;stroke:var(--c);stroke-width:1.6;filter:drop-shadow(0 0 6px var(--c))}
+#logo svg .f{fill:#e6fbff;stroke:none}
+#logo span{position:relative;padding-bottom:7px}
+#logo span::after{content:"";position:absolute;left:0;right:.34em;bottom:0;height:1px;background:linear-gradient(90deg,var(--c),rgba(56,232,255,.1));box-shadow:0 0 6px var(--c)}
+#clock{font:400 11px Michroma,sans-serif;letter-spacing:.2em;color:var(--c2)}
+#clock b{font:400 20px Michroma,sans-serif;letter-spacing:.08em;margin-top:4px}
+button,#q,#voice{border-radius:0;clip-path:var(--cut);background:linear-gradient(180deg,rgba(56,232,255,.12),rgba(0,18,24,.75));border-color:rgba(56,232,255,.55)}
+button:hover{background:linear-gradient(180deg,rgba(56,232,255,.28),rgba(0,30,40,.8))}
+button[aria-pressed=true]{background:linear-gradient(180deg,rgba(56,232,255,.38),rgba(0,40,52,.85))}
+#cats button{font-size:14px;letter-spacing:.04em}
+.card,#alarm{border-radius:0;clip-path:polygon(16px 0,100% 0,100% calc(100% - 16px),calc(100% - 16px) 100%,0 100%,0 16px);background:linear-gradient(160deg,rgba(0,40,52,.9),rgba(0,8,12,.92) 60%)}
+.card::before{content:"";position:absolute;left:16px;right:30%;top:0;height:2px;background:var(--c);box-shadow:0 0 10px var(--c)}
+#panel h2{font-weight:700;letter-spacing:.02em}
+.x{clip-path:none;background:none}
+#scan{border-color:rgba(56,232,255,.25)}
+/* Wer greift wen an */
+.who{display:block;font:400 12px/1.5 Michroma,sans-serif;letter-spacing:.06em;color:#fff;font-style:normal;margin:4px 0 6px}
+.who:empty{display:none}
+.who i{font-style:normal;color:#ff4757}
+@media(max-width:600px){#logo{font-size:17px;letter-spacing:.28em;gap:8px}#logo svg{width:28px;height:28px}#clock b{font-size:15px}}
+</style>
+</head>
+<body>
+<div id="load">NEXORA · INITIALISIERE…</div>
+<div id="beam"></div>
+<div id="globe"></div>
+<div id="scan"></div>
+<div id="fx"></div>
+<div id="redfx"></div>
+<section id="alarm" role="alert">
+  <svg viewBox="0 0 24 24"><path d="M12 3l10 18H2zM12 10v5M12 18v.01"/></svg>
+  <div><b id="at">ALARM</b><em id="aw" class="who"></em><span id="ad"></span></div>
+  <button id="ago">Anzeigen</button><button id="ax" aria-label="Alarm schließen">×</button>
+</section>
+<header>
+  <h1 id="logo"><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="9"/><ellipse cx="20" cy="20" rx="18" ry="6.5" transform="rotate(-24 20 20)"/><circle cx="34.6" cy="13.6" r="2.2" class="f"/></svg><span>NEXORA</span></h1>
+  <div id="clock"><span class="live"></span>LIVE <b id="t">--:--</b></div>
+</header>
+<div id="tools">
+  <button id="tt" class="fold" aria-label="Seitenleiste ein- oder ausklappen" title="Leiste einklappen" aria-expanded="true">›</button>
+  <button id="sb" aria-label="Suche nach Orten und News" title="Suche"><svg class="ic" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg></button>
+  <button id="zi" aria-label="Hineinzoomen">+</button>
+  <button id="zo" aria-label="Herauszoomen">−</button>
+  <button id="rot" aria-label="Dreh-Modus" title="Dreh-Modus" aria-pressed="false">⟳</button>
+  <button id="orte" aria-label="Ortschaften anzeigen" title="Ortschaften" aria-pressed="true">◉</button>
+  <button id="mond" aria-label="Mond ein- oder ausblenden" title="Mond (nur weit herausgezoomt)" aria-pressed="true">☾</button>
+  <button id="home" aria-label="Ansicht zurücksetzen">⌂</button>
+</div>
+<div id="prog"></div>
+<div id="bottom">
+  <button id="bt" class="fold" aria-label="Untere Leiste ein- oder ausklappen" title="Leiste einklappen" aria-expanded="true">⌄</button>
+  <div id="note"><span id="msg">Noch keine Meldungen – die Nachrichtenfunktion folgt.</span><br><button id="demo" aria-pressed="false">Beispiel-News zeigen</button> <button id="atest">Alarm testen</button></div>
+  <nav id="cats" aria-label="Kategorien"></nav>
+</div>
+
+<aside id="panel" class="card" aria-live="polite">
+  <button class="x" id="x" aria-label="Schließen">×</button>
+  <div class="k" id="pk"><i></i><span></span></div>
+  <h2 id="ph"></h2>
+  <div id="pw" class="who"></div>
+  <p id="pt"></p>
+  <dl id="pf"></dl>
+  <div class="m" id="pm"></div>
+  <a id="plink" class="m" target="_blank" rel="noopener noreferrer" hidden>Ganzen Artikel bei der Quelle lesen ↗</a>
+  <div class="row"><button id="say">Vorlesen</button><select id="voice" aria-label="Stimme"></select></div>
+</aside>
+
+<section id="search" class="card" role="dialog" aria-label="Suche">
+  <button class="x" id="sx" aria-label="Suche schließen">×</button>
+  <input id="q" type="search" placeholder="Ort, Dorf oder News suchen…" autocomplete="off" aria-label="Suchbegriff">
+  <ul id="res"></ul>
+  <div id="src">Ortsdaten: GeoNames.org (CC BY 4.0) – alle Orte ab 1.000 Einwohnern</div>
+</section>
+<div id="tip"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/globe.gl@2.46.2/dist/globe.gl.min.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const R = Math.PI / 180;
+const norm = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/ß/g, 'ss');
+const mobile = innerWidth < 600;
+
+/* ---------- News ---------- */
+const CATS = [
+  {id:'krieg', name:'Krieg, Konflikt & Terror', c:'#ff2436'},
+  {id:'politik', name:'Politik', c:'#5b8cff'},
+  {id:'wirtschaft', name:'Wirtschaft', c:'#ffb020'},
+  {id:'tech', name:'Wissenschaft & Tech', c:'#38e8ff'},
+  {id:'klima', name:'Umwelt & Klima', c:'#3dff8a'},
+  {id:'sport', name:'Sport', c:'#fff04a'},
+  {id:'kultur', name:'Kultur', c:'#c77dff'},
+  {id:'krise', name:'Katastrophen', c:'#ff6b1a'}
+];
+const catOf = id => CATS.find(c => c.id === id);
+const on = new Set(CATS.map(c => c.id));
+const H = 36e5;
+const KEEP_H = 12;  // unwichtige News (Wichtigkeit 1–2) verschwinden nach 12 h vom Globus, bleiben aber im Archiv
+
+// Wichtigkeit w: 1 = klein, 2 = mittel, 3 = sehr wichtig (bleibt auf dem Globus)
+// Beispielmeldungen – keine echten Nachrichten. Später nur seriöse Quellen (z. B. Tagesschau, ZDF, DW, Reuters, AP, BBC).
+const DEMO = [
+  {cat:'politik', w:3, lat:52.52, lng:13.40, ort:'Berlin', titel:'Beispiel: Bundestag beschließt Haushalt', sender:'Beispielsender', h:0.2},
+  {cat:'tech', w:2, lat:37.77, lng:-122.42, ort:'San Francisco', titel:'Beispiel: Neues KI-Modell vorgestellt', sender:'Beispielsender', h:1},
+  {cat:'klima', w:3, lat:-3.47, lng:-62.37, ort:'Amazonas', titel:'Beispiel: Neue Messung zur Regenwaldfläche', sender:'Beispielsender', h:3},
+  {cat:'sport', w:1, lat:-33.87, lng:151.21, ort:'Sydney', titel:'Beispiel: Heimsieg im Stadion', sender:'Beispielsender', h:5},
+  {cat:'wirtschaft', w:2, lat:35.68, lng:139.69, ort:'Tokio', titel:'Beispiel: Börse eröffnet im Plus', sender:'Beispielsender', h:2},
+  {cat:'kultur', w:1, lat:48.86, lng:2.35, ort:'Paris', titel:'Beispiel: Neue Ausstellung eröffnet', sender:'Beispielsender', h:8},
+  {cat:'krise', w:3, lat:-6.2, lng:106.85, ort:'Jakarta', titel:'Beispiel: Starke Regenfälle und Überschwemmungen', sender:'Beispielsender', h:4},
+  {cat:'sport', w:1, lat:51.51, lng:-0.13, ort:'London', titel:'Beispiel: Pokalspiel endet unentschieden (Archiv)', sender:'Beispielsender', h:20},
+  {cat:'wirtschaft', w:2, lat:40.71, lng:-74.01, ort:'New York', titel:'Beispiel: Quartalszahlen veröffentlicht (Archiv)', sender:'Beispielsender', h:30}
+].map(n => ({...n, text: 'Dies ist eine Beispielmeldung zum Testen der Pins.', t: Date.now() - n.h * H}));
+let news = [];  // alle Meldungen inkl. Archiv
+// sehr wichtige bleiben 48 h auf dem Globus, alle anderen 12 h – danach nur noch im Archiv (Suche)
+const live = n => Date.now() - n.t < (n.w >= 3 ? 48 : KEEP_H) * H;
+const ago = t => { const m = Math.round((Date.now() - t) / 6e4); return m < 60 ? `vor ${m} Min.` : m < 1440 ? `vor ${Math.round(m / 60)} Std.` : new Date(t).toLocaleDateString('de-DE'); };
+
+$('cats').innerHTML = CATS.map(c => `<button aria-pressed="true" data-id="${c.id}" style="--k:${c.c}"><i></i>${c.name}</button>`).join('');
+$('cats').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const id = b.dataset.id;
+  on.has(id) ? on.delete(id) : on.add(id);
+  b.setAttribute('aria-pressed', on.has(id));
+  draw();
+});
+
+/* ---------- Sonne & Mond (live berechnet) ---------- */
+function sun(d) {
+  const day = (d - Date.UTC(d.getUTCFullYear(), 0, 0)) / 864e5;
+  const g = 2 * Math.PI / 365 * (day - 1);
+  const eqt = 229.18 * (0.000075 + 0.001868*Math.cos(g) - 0.032077*Math.sin(g) - 0.014615*Math.cos(2*g) - 0.040849*Math.sin(2*g));
+  const decl = 0.006918 - 0.399912*Math.cos(g) + 0.070257*Math.sin(g) - 0.006758*Math.cos(2*g) + 0.000907*Math.sin(2*g) - 0.002697*Math.cos(3*g) + 0.00148*Math.sin(3*g);
+  const mins = d.getUTCHours()*60 + d.getUTCMinutes() + d.getUTCSeconds()/60;
+  const lng = ((-(mins + eqt - 720) / 4) + 540) % 360 - 180;
+  return {lat: decl / R, lng, sun: true};
+}
+function moonRD(n) {   // Mond: Rektaszension/Deklination für Tag n seit J2000
+  const L = 218.316 + 13.176396 * n, M = 134.963 + 13.064993 * n, F = 93.272 + 13.229350 * n;
+  const lon = (L + 6.289 * Math.sin(M * R)) * R, lat = 5.128 * Math.sin(F * R) * R, e = 23.4397 * R;
+  const ra = Math.atan2(Math.sin(lon) * Math.cos(e) - Math.tan(lat) * Math.sin(e), Math.cos(lon));
+  const dec = Math.asin(Math.sin(lat) * Math.cos(e) + Math.cos(lat) * Math.sin(e) * Math.sin(lon));
+  return {ra, dec, lon};
+}
+const wrap = l => ((l % 360) + 540) % 360 - 180;
+// Umlaufbahn: Mondpositionen der nächsten 27,3 Tage, gedreht mit der Erdstellung von jetzt
+function moonOrbit(d) {
+  const n0 = d / 864e5 - 10957.5, gmst = 280.16 + 360.9856235 * n0, pts = [];
+  for (let i = 0; i <= 96; i++) { const m = moonRD(n0 + i * 27.32 / 96); pts.push([m.dec / R, wrap(m.ra / R - gmst), 1.5]); }
+  return pts;
+}
+// Tag-Nacht-Grenze: Großkreis 90° vom Sonnenpunkt
+function terminator(s) {
+  const f = s.lat * R, pts = [];
+  for (let i = 0; i <= 120; i++) {
+    const t = i / 120 * 2 * Math.PI, la = Math.asin(Math.cos(f) * Math.cos(t));
+    pts.push([la / R, wrap(s.lng + Math.atan2(Math.sin(t) * Math.cos(f), -Math.sin(f) * Math.sin(la)) / R), 0.002]);
+  }
+  return pts;
+}
+function moon(d) {
+  const n = d / 864e5 - 10957.5;
+  const {ra, dec, lon} = moonRD(n);
+  let lng = (ra / R - (280.16 + 360.9856235 * n)) % 360; lng = ((lng + 540) % 360) - 180;
+  const g = (357.529 + 0.98560028 * n) * R;
+  const sunLon = 280.459 + 0.98564736 * n + 1.915 * Math.sin(g) + 0.02 * Math.sin(2 * g);
+  const el = (((lon / R - sunLon) % 360) + 360) % 360;
+  const ill = (1 - Math.cos(el * R)) / 2;
+  const name = el < 10 || el > 350 ? 'Neumond' : el < 170 ? 'zunehmend' : el < 190 ? 'Vollmond' : 'abnehmend';
+  return {lat: dec / R, lng, ill, el, name};
+}
+
+/* ---------- Globus ---------- */
+const el = $('globe');
+let tipName = '';
+const G = Globe({animateIn: true})(el)
+  .backgroundColor('#000')
+  .showAtmosphere(true).atmosphereColor('#38e8ff').atmosphereAltitude(0.2)
+  // News-Pins: je wichtiger, desto größer
+  .pointsData([]).pointLat('lat').pointLng('lng')
+  .pointColor(d => catOf(d.cat).c).pointAltitude(d => 0.03 + d.w * 0.03).pointRadius(d => 0.25 + d.w * 0.25)
+  .pointsTransitionDuration(300)
+  .onPointClick(n => open(n))
+  .onPointHover(p => { el.style.cursor = p ? 'pointer' : ''; })
+  .ringsData([]).ringLat('lat').ringLng('lng')
+  .ringColor(d => d.sun ? (t => `rgba(255,220,120,${1 - t})`) : (t => hexA(catOf(d.cat).c, 1 - t)))
+  .ringMaxRadius(d => d.sun ? 6 : 1.5 + d.w * 1.5).ringPropagationSpeed(d => d.sun ? 1.5 : 2.5).ringRepeatPeriod(d => d.sun ? 1600 : 1100)
+  // Ortschaften, Sonne, Mond als leichte HTML-Elemente
+  .htmlElementsData([]).htmlLat('lat').htmlLng('lng').htmlAltitude(d => typeof d.alt === 'number' ? d.alt : 0.004)
+  .htmlTransitionDuration(0).htmlElement(d => d.node)
+  // Angriffslinie: vom Startpunkt zum Ziel (nur wenn die Quelle beides meldet)
+  .arcsData([]).arcStartLat(d => d.from.lat).arcStartLng(d => d.from.lng).arcEndLat('lat').arcEndLng('lng')
+  .arcColor(() => ['rgba(255,90,100,0.6)', '#ff2436']).arcStroke(1.3).arcAltitudeAutoScale(0.5)
+  .arcDashLength(0.7).arcDashGap(0.12).arcDashInitialGap(0).arcDashAnimateTime(1600).arcsTransitionDuration(0)
+  // Linien: Tag-Nacht-Grenze + Mond-Umlaufbahn
+  .pathsData([]).pathPoints('pts').pathPointLat(p => p[0]).pathPointLng(p => p[1]).pathPointAlt(p => p[2])
+  .pathColor(d => d.c).pathStroke(d => d.w).pathTransitionDuration(0)
+  .pathDashLength(d => d.dash ? 0.012 : 1).pathDashGap(d => d.dash ? 0.01 : 0).pathDashAnimateTime(0);
+
+// Sonnenlicht: Tagseite hell, Nachtseite dunkel
+let sunLight = null;
+try {
+  const ls = G.lights();
+  const amb = ls.find(l => l.isAmbientLight), dir = ls.find(l => l.isDirectionalLight);
+  if (amb) amb.intensity = 0.28;
+  if (dir) { if (dir.parent !== G.scene()) G.scene().add(dir); dir.intensity = 2.4; sunLight = dir; }
+} catch (e) {}
+
+function hexA(h, a) { const n = parseInt(h.slice(1), 16); return `rgba(${n>>16},${(n>>8)&255},${n&255},${a})`; }
+
+const mat = G.globeMaterial();
+mat.color.set('#00141a');
+
+// Erde einmalig als Hologramm-Textur malen: 1 Objekt statt hunderte → flüssig
+function paintEarth(w) {
+  let maxT = 4096; try { maxT = G.renderer().capabilities.maxTextureSize; } catch (e) {}
+  const W = Math.min(mobile ? 4096 : 8192, maxT), H = W / 2, k = W / 8192;
+  const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+  const x = cv.getContext('2d');
+  x.fillStyle = '#00070a'; x.fillRect(0, 0, W, H);
+  // feines Koordinatengitter
+  x.strokeStyle = 'rgba(56,232,255,0.08)'; x.lineWidth = 1.5 * k;
+  x.beginPath();
+  for (let l = -180; l <= 180; l += 15) { const px = (l + 180) / 360 * W; x.moveTo(px, 0); x.lineTo(px, H); }
+  for (let b = -75; b <= 75; b += 15) { const py = (90 - b) / 180 * H; x.moveTo(0, py); x.lineTo(W, py); }
+  x.stroke();
+  const line = coords => {
+    let p0 = null;
+    coords.forEach(([lng, lat], i) => {
+      const px = (lng + 180) / 360 * W, py = (90 - lat) / 180 * H;
+      if (i === 0 || Math.abs(px - p0) > W / 2) x.moveTo(px, py); else x.lineTo(px, py);
+      p0 = px;
+    });
+  };
+  const geo = g => g.type === 'Polygon' ? g.coordinates.forEach(line) : g.type === 'MultiPolygon' ? g.coordinates.forEach(p => p.forEach(line))
+    : g.type === 'MultiLineString' ? g.coordinates.forEach(line) : g.type === 'LineString' ? line(g.coordinates) : null;
+  // Land leicht gefüllt
+  x.beginPath(); topojson.feature(w, w.objects.land).features.forEach(f => geo(f.geometry));
+  x.fillStyle = 'rgba(56,232,255,0.11)'; x.fill();
+  // Kopie ohne Linien für ganz nah (dort zeichnen scharfe Vektor-Linien)
+  const nc = document.createElement('canvas'); nc.width = Math.min(W, 4096); nc.height = nc.width / 2;
+  nc.getContext('2d').drawImage(cv, 0, 0, nc.width, nc.height);
+  nc.toBlob(b => { texNear = URL.createObjectURL(b); }, 'image/png');
+  // Ländergrenzen
+  x.beginPath(); geo(topojson.mesh(w, w.objects.countries, (a, b) => a !== b));
+  x.strokeStyle = 'rgba(140,245,255,0.5)'; x.lineWidth = 2 * k; x.stroke();
+  // Küsten leuchtend
+  x.beginPath(); geo(topojson.mesh(w, w.objects.land));
+  x.shadowColor = '#38e8ff'; x.shadowBlur = 8 * k;
+  x.strokeStyle = 'rgba(170,250,255,0.95)'; x.lineWidth = 2.6 * k; x.stroke();
+  mat.color.set('#ffffff');
+  return new Promise(res => cv.toBlob(b => { texFar = URL.createObjectURL(b); G.globeImageUrl(texFar); res(); }, 'image/png'));
+}
+let texFar = null, texNear = null, texNow = 'far';
+G.renderer().setPixelRatio(Math.min(devicePixelRatio || 1, mobile ? 1.25 : 1.5));
+
+const C = G.controls();
+C.autoRotate = false; C.autoRotateSpeed = 0.5;
+C.minDistance = 100.6; C.maxDistance = 700;
+C.zoomSpeed = 1.2;
+const HOME = {lat: 30, lng: 10, altitude: mobile ? 3.6 : 2.3};
+G.pointOfView(HOME);
+
+function size() { G.width(innerWidth).height(innerHeight); }
+addEventListener('resize', size); size();
+
+
+/* ---------- Ortschaften ---------- */
+// Deutsche Namen für bekannte Städte
+const DE = {Munich:'München',Cologne:'Köln',Vienna:'Wien',Rome:'Rom',Moscow:'Moskau',Beijing:'Peking',Prague:'Prag',Warsaw:'Warschau',
+  Kyiv:'Kiew',Copenhagen:'Kopenhagen',Brussels:'Brüssel',Lisbon:'Lissabon',Athens:'Athen','Mexico City':'Mexiko-Stadt',Cairo:'Kairo',
+  'Addis Ababa':'Addis Abeba',Tehran:'Teheran',Baghdad:'Bagdad',Karachi:'Karatschi',Singapore:'Singapur',Tokyo:'Tokio',Taipei:'Taipeh',
+  'Hong Kong':'Hongkong',Havana:'Havanna','Cape Town':'Kapstadt',Riyadh:'Riad',Geneva:'Genf',Milan:'Mailand',Venice:'Venedig',Florence:'Florenz',
+  Naples:'Neapel',Bucharest:'Bukarest',Belgrade:'Belgrad',Algiers:'Algier',Khartoum:'Khartum','Dar es Salaam':'Daressalam','Saint Petersburg':'St. Petersburg',
+  Novosibirsk:'Nowosibirsk',Tashkent:'Taschkent',Vladivostok:'Wladiwostok','New Delhi':'Neu-Delhi',Seoul:'Seoul',Jerusalem:'Jerusalem',Damascus:'Damaskus',
+  Nuremberg:'Nürnberg',Hanover:'Hannover',Brunswick:'Braunschweig',Zurich:'Zürich',Lucerne:'Luzern',Basel:'Basel',Gothenburg:'Göteborg',Krakow:'Krakau',
+  Bratislava:'Pressburg',Sofia:'Sofia',Kathmandu:'Kathmandu',Minsk:'Minsk',Reykjavik:'Reykjavík','The Hague':'Den Haag',Antwerp:'Antwerpen'};
+let P = [];       // alle Orte, nach Wichtigkeit sortiert
+let restLoaded = false, restLoading = false;
+function addPlaces(rows) {
+  for (const [n, lat, lng, pop, cc, cap] of rows) {
+    const de = DE[n];
+    const cl = Math.cos(lat * R);
+    P.push({n: de || n, en: de && de !== n ? n : '', lat, lng, pop, cc, cap, x: cl * Math.cos(lng * R), y: cl * Math.sin(lng * R), z: Math.sin(lat * R), key: norm((de || n) + ' ' + (de ? n : ''))});
+  }
+}
+function node(p) {
+  if (p.node) return p.node;
+  const l = p.pop >= 5e6 || (p.cap && p.pop >= 1e6) ? 1 : p.pop >= 1e6 || p.cap ? 2 : p.pop >= 1e5 ? 3 : p.pop >= 1e4 ? 4 : 5;
+  const d = document.createElement('div');
+  d.className = 'pl l' + l;
+  d.innerHTML = '<i></i><span></span>';
+  d.lastChild.textContent = p.n;
+  if (l <= 3) {
+    d.tabIndex = 0; d.setAttribute('role', 'button'); d.setAttribute('aria-label', p.n + ' – Infos');
+    d.addEventListener('click', e => { e.stopPropagation(); openCity(p); });
+    d.addEventListener('keydown', e => { if (e.key === 'Enter') openCity(p); });
+  }
+  return p.node = d;
+}
+// Welche Orte sind gerade sichtbar? Wichtige zuerst, Abstand nach Zoom, max. Anzahl
+let shown = [], showCities = true, sel = null;
+function visiblePlaces() {
+  if (!showCities || !P.length) return [];
+  const pov = G.pointOfView();
+  const a = pov.altitude;
+  const cl = Math.cos(pov.lat * R);
+  const cx = cl * Math.cos(pov.lng * R), cy = cl * Math.sin(pov.lng * R), cz = Math.sin(pov.lat * R);
+  const horizon = Math.acos(1 / (1 + a)) / R;
+  const view = Math.min(horizon * (a > 2.6 ? 0.72 : 0.92), a * (mobile ? 26 : 38));
+  const cosV = Math.cos(view * R);
+  const sep = Math.max(0.02, a * (mobile ? 4.5 : 2.8));     // Mindestabstand in Grad
+  const cosS = Math.cos(sep * R), cosB = Math.cos(sep * 2.2 * R);  // große Namen brauchen mehr Platz
+  const max = Math.round((a > 3.2 ? 8 : a > 1.8 ? 22 : a > 0.8 ? 40 : 65) * (mobile ? 0.55 : 1));
+  const out = sel ? [sel] : [];
+  for (const p of P) {
+    if (p.x * cx + p.y * cy + p.z * cz < cosV) continue;
+    let ok = true;
+    const pb = p.pop >= 1e6 || p.cap;
+    for (const q of out) if (p.x * q.x + p.y * q.y + p.z * q.z > (pb && (q.pop >= 1e6 || q.cap) ? cosB : cosS)) { ok = false; break; }
+    if (!ok) continue;
+    out.push(p);
+    if (out.length >= max) break;
+  }
+  if (a < 1.2 && !restLoaded) loadRest();
+  return out;
+}
+// Linien: Mondbahn nur von weit weg (sonst schiebt sie sich vor die Karte)
+const lines = {};
+let orbitOn = null, showMoon = true;
+try { showMoon = localStorage.getItem('nexora-moon') !== '0'; } catch (e) {}
+// Mond + Umlaufbahn nur weit herausgezoomt – und nur, wenn eingeschaltet
+function setLines(force) {
+  const on = showMoon && G.pointOfView().altitude > 1.6;
+  if (on === orbitOn && !force) return;
+  orbitOn = on;
+  moonEl.node.classList.toggle('off', !on);
+  G.pathsData(on ? [lines.term, lines.orbit] : [lines.term]);
+}
+// auch bei Zoom-Knöpfen/Animationen (die kein 'change' auslösen) prüfen – billig, ändert nur bei Wechsel
+let lastPov = '';
+setInterval(() => {
+  if (lines.term) setLines();
+  sharpLines();
+  // Orte auch nach Zoom-Knöpfen/Flügen aktualisieren
+  const p = G.pointOfView(), k = p.lat.toFixed(3) + p.lng.toFixed(3) + p.altitude.toFixed(4);
+  if (k !== lastPov) { lastPov = k; schedule(); }
+}, 400);
+
+// Ganz nah: Küsten + Grenzen als scharfe Vektor-Linien (eine einzige Zeichnung, kein Lag)
+const NEAR = 0.3;
+let world50 = null, vec = null, vecLoading = false;
+function sharpLines() {
+  const near = G.pointOfView().altitude < NEAR;
+  if (vec) {
+    vec.visible = near;
+    // nah: Bild ohne die unscharfen Linien, weit: normales Bild
+    const want = near && texNear ? 'near' : 'far';
+    if (want !== texNow && texFar) { texNow = want; G.globeImageUrl(want === 'near' ? texNear : texFar); }
+    return;
+  }
+  if (!near || vecLoading || !world50) return;
+  vecLoading = true;
+  const ver = String(window.__THREE__ || '').replace(/\D/g, '');
+  Promise.all([
+    import(`https://cdn.jsdelivr.net/npm/three@0.${ver || '180'}.0/build/three.module.min.js`),
+    mobile ? Promise.resolve(world50) : fetch('data/countries-10m.json').then(r => r.json()).catch(() => world50)
+  ]).then(([T, w]) => {
+    const mesh = topojson.mesh(w, w.objects.countries);   // jede Grenze/Küste nur einmal
+    let n = 0; for (const l of mesh.coordinates) n += (l.length - 1) * 2;
+    const pos = new Float32Array(n * 3);
+    let i = 0;
+    const put = ([lng, lat]) => { const c = G.getCoords(lat, lng, 0.0008); pos[i++] = c.x; pos[i++] = c.y; pos[i++] = c.z; };
+    for (const l of mesh.coordinates) for (let k = 1; k < l.length; k++) { put(l[k - 1]); put(l[k]); }
+    const geo = new T.BufferGeometry();
+    geo.setAttribute('position', new T.BufferAttribute(pos, 3));
+    vec = new T.LineSegments(geo, new T.LineBasicMaterial({color: 0x9ff6ff, transparent: true, opacity: 0.9}));
+    vec.renderOrder = 2;
+    G.scene().add(vec);
+    vec.visible = false; sharpLines();
+  }).catch(() => { vecLoading = false; });
+}
+// News-Pins: Symbol je Kategorie
+const ICON = {
+  politik: 'M3 10h18M5 10v8M9 10v8M15 10v8M19 10v8M2 20h20M12 3l9 5H3z',
+  wirtschaft: 'M3 17l6-6 4 4 8-8M15 7h6v6',
+  tech: 'M7 7h10v10H7zM10 3v4M14 3v4M10 17v4M14 17v4M3 10h4M3 14h4M17 10h4M17 14h4',
+  klima: 'M5 19c0-9 6-14 15-14 0 9-5 15-14 15M5 19l8-8',
+  sport: 'M12 3a9 9 0 1 0 .01 0M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18',
+  kultur: 'M9 18V5l11-2v13M9 18a3 3 0 1 1-3-3 3 3 0 0 1 3 3zM20 16a3 3 0 1 1-3-3 3 3 0 0 1 3 3z',
+  krise: 'M12 3l10 18H2zM12 10v5M12 18v.01',
+  krieg: 'M12 2v5M12 17v5M2 12h5M17 12h5M12 6a6 6 0 1 0 .01 0M12 11v2'
+};
+// Alarm: Raketen-/Luftangriffe lösen einen stillen Alarm aus (ohne Ton)
+// nur echte Angriffe – nicht z. B. „Raketenbauer“ oder „Raumfahrtrakete“
+const ALARM_RE = /raketenangriff|raketenbeschuss|raketeneinschl|raketen (auf|gegen)|beschuss mit raketen|luftangriff|drohnenangriff|luftalarm|missile (strike|attack)|missiles? (hit|struck|fired|launched|attack|shot down|intercepted)|rocket (fire|attack)|rockets? (fired|hit|launched)|air ?strikes?|drone (strike|attack)|\bstrikes? (on|hit|batter|target)/i;
+// Terror zählt immer als Alarm – egal in welcher Kategorie die Quelle ihn einordnet
+const TERROR_RE = /terror|anschlag|attentat|selbstmordattent|bombenanschlag|sprengstoffanschlag|amoklauf|geiselnahme|messerangriff|schusswaffenangriff|terrorist|suicide bomb|gunman|hostage/i;
+const isTerror = n => TERROR_RE.test(n.titel + ' ' + n.text);
+const isAlarm = n => n.alarm || isTerror(n) || (n.cat === 'krieg' && ALARM_RE.test(n.titel + ' ' + n.text));
+const alarmArt = n => isTerror(n) ? 'Terroranschlag' : /drohne/i.test(n.titel) ? 'Drohnenangriff' : 'Raketenangriff';
+const seenAlarm = new Set();
+let alarmNews = null;
+function checkAlarm() {
+  const a = news.filter(n => isAlarm(n) && Date.now() - n.t < 6 * H && !n.seen).sort((x, y) => y.t - x.t)[0];
+  if (!a) { document.body.classList.remove('alarm'); return; }
+  alarmNews = a;
+  $('at').textContent = 'ALARM · ' + alarmArt(a);
+  whoLine($('aw'), a, true);
+  $('ad').textContent = a.ort + ' · ' + ago(a.t) + ' · Quelle: ' + a.sender;
+  document.body.classList.add('alarm');
+}
+// „Angreifer → Ziel“ – nur was die Quelle meldet; sonst „unbestätigt“
+function whoLine(el, n, force) {
+  el.replaceChildren();
+  if (!force && !n.angreifer && !n.ziel) return;
+  const i = document.createElement('i'); i.textContent = n.angreifer || (isTerror(n) ? 'Täter unbestätigt' : 'Angreifer unbestätigt');
+  el.append(i, ' → ' + (n.ziel || n.ort));
+}
+// Einmal angesehen → Streifen und Linie weg, nur roter Einschlagspunkt bleibt
+function markSeen(n) {
+  if (!n || n.seen) return;
+  n.seen = true; n.node = null;
+  draw();
+}
+function stopAlarm() { markSeen(alarmNews); document.body.classList.remove('alarm'); }
+$('ax').onclick = stopAlarm;
+$('ago').onclick = () => { const a = alarmNews; stopAlarm(); if (a) open(a); };
+let testNr = 0;   // Test wechselt: Raketenangriff ↔ Terroranschlag
+$('atest').onclick = () => {
+  const p = G.pointOfView(), terror = testNr++ % 2 === 1;
+  testNews.push(terror
+    ? {cat: 'krieg', w: 3, lat: p.lat, lng: p.lng, ort: 'Testort (Bildmitte)',
+      titel: 'TEST-ALARM: Terroranschlag (keine echte Meldung)', text: 'Dies ist nur ein Test der Alarmanzeige. Es ist nichts passiert.',
+      sender: 'Nexora-Test', t: Date.now()}
+    : {cat: 'krieg', w: 3, alarm: true, lat: p.lat, lng: p.lng, ort: 'Testort (Bildmitte)',
+      angreifer: 'Unbekannt (Test)', ziel: 'Testort (Bildmitte)', from: {lat: p.lat + 7, lng: p.lng + 14},
+      titel: 'TEST-ALARM: Raketenangriff (keine echte Meldung)', text: 'Dies ist nur ein Test der Alarmanzeige. Es gibt keinen echten Angriff.',
+      sender: 'Nexora-Test', t: Date.now()});
+  rebuildNews(); draw();
+};
+// Platz der Legende messen, damit nichts darüberliegt
+new ResizeObserver(() => document.documentElement.style.setProperty('--ch', $('bottom').offsetHeight + 'px')).observe($('bottom'));
+let pins = [];
+function pinNode(n) {
+  if (n.node) return n.pw;
+  const d = document.createElement('div');
+  d.className = 'pin w' + n.w + (isAlarm(n) ? (n.seen ? ' impact' : ' alarm') : '');
+  d.style.setProperty('--k', catOf(n.cat).c);
+  d.tabIndex = 0;
+  d.setAttribute('role', 'button');
+  d.setAttribute('aria-label', n.titel);
+  d.title = n.titel;
+  d.innerHTML = `<b><svg viewBox="0 0 24 24"><path d="${ICON[n.cat]}"/></svg></b><i></i>`;
+  d.addEventListener('click', e => { e.stopPropagation(); open(n); });
+  d.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(n); } });
+  n.node = d;
+  n.pw = {lat: n.lat, lng: n.lng, node: d};   // neues Objekt → Globus baut das Element neu
+  return n.pw;
+}
+// Nachtseite: Städte leuchten golden wie Stadtlichter
+let sunV = [1, 0, 0];
+function markNight(list) {
+  for (const p of list) p.node.classList.toggle('night', p.x * sunV[0] + p.y * sunV[1] + p.z * sunV[2] < -0.05);
+}
+let tmr;
+function schedule() { clearTimeout(tmr); tmr = setTimeout(drawPlaces, 150); }
+// Beim Drehen/Zoomen nur die Ortsnamen neu setzen – und nur, wenn sich etwas geändert hat
+function drawPlaces() {
+  const next = visiblePlaces();
+  if (next.length === shown.length && next.every((p, i) => p === shown[i])) return;
+  shown = next;
+  shown.forEach(node);
+  markNight(shown);
+  G.htmlElementsData([...shown, ...pins, sunEl, moonEl]);
+}
+C.addEventListener('change', schedule);
+
+// HUD: Live-Koordinaten, Scan-Ring und Projektor-Strahl passend zur Erdgröße
+let hudReq = 0;
+function hud() {
+  hudReq = 0;
+  const p = G.pointOfView(), a = p.altitude;
+  const f = (G.camera().fov || 50) / 2 * R, x = 1 / (1 + a);
+  const r = (innerHeight / 2) * (x / Math.sqrt(1 - x * x)) / Math.tan(f);   // Erdradius in Pixeln
+  const far = r < Math.min(innerWidth, innerHeight) * 0.55;
+  const sc = $('scan'), bm = $('beam');
+  sc.style.display = bm.style.display = far ? 'block' : 'none';
+  if (far) {
+    sc.style.width = sc.style.height = (r * 2.24) + 'px';
+    bm.style.width = (r * 1.4) + 'px';
+    bm.style.height = Math.max(0, innerHeight / 2 - r * 0.85) + 'px';
+  }
+}
+C.addEventListener('change', () => { if (!hudReq) hudReq = requestAnimationFrame(() => { hud(); if (lines.term) setLines(); }); });
+addEventListener('resize', () => requestAnimationFrame(hud));
+
+async function loadJSON(url, label) {
+  const r = await fetch(url);
+  const rd = r.body && r.body.getReader();
+  if (!rd) return r.json();
+  const parts = []; let got = 0;
+  for (;;) {
+    const {done, value} = await rd.read();
+    if (done) break;
+    parts.push(value); got += value.length;
+    $('prog').textContent = `${label} … ${(got / 1e6).toFixed(1)} MB`;
+  }
+  $('prog').textContent = '';
+  return JSON.parse(new TextDecoder().decode(await new Blob(parts).arrayBuffer()));
+}
+async function loadRest() {
+  if (restLoading) return; restLoading = true;
+  try { addPlaces(await loadJSON('data/places-rest.json', 'Lade alle Ortschaften')); restLoaded = true; draw(); runSearch(); }
+  catch (e) { $('prog').textContent = 'Kleine Orte konnten nicht geladen werden'; restLoading = false; }
+}
+
+/* ---------- Sonne & Mond Elemente ---------- */
+const sunEl = {node: Object.assign(document.createElement('div'), {className: 'sun', innerHTML: '<i></i><span>Sonne</span>'}), alt: 0.01};
+const moonEl = {node: document.createElement('div'), alt: 1.5};
+moonEl.node.className = 'moon';
+moonEl.node.innerHTML = '<b><s></s></b><span>Mond</span>';
+moonEl.node.addEventListener('click', e => { e.stopPropagation(); openMoon(); });
+
+/* ---------- Zeichnen ---------- */
+function draw() {
+  // Übersicht statt Pin-Teppich: alle sehr wichtigen, dazu die neuesten mittleren und kleinen (Rest über die Lupe)
+  const all = news.filter(n => on.has(n.cat) && live(n) && !n.noGeo).sort((a, b) => b.t - a.t);
+  const cap = {3: 999, 2: mobile ? 35 : 60, 1: mobile ? 8 : 15}, cnt = {1: 0, 2: 0, 3: 0};
+  const vis = all.filter(n => isAlarm(n) || cnt[n.w]++ < cap[n.w]);
+  const now = new Date();
+  const s = sun(now), m = moon(now);
+  Object.assign(sunEl, {lat: s.lat, lng: s.lng});
+  Object.assign(moonEl, {lat: m.lat, lng: m.lng, m});
+  moonEl.node.querySelector('s').style.transform = `translateX(${(m.el < 180 ? -1 : 1) * m.ill * 100}%)`;
+  // Sonnenlicht + Linien
+  const cl = Math.cos(s.lat * R);
+  sunV = [cl * Math.cos(s.lng * R), cl * Math.sin(s.lng * R), Math.sin(s.lat * R)];
+  if (sunLight) { const c = G.getCoords(s.lat, s.lng, 100); sunLight.position.set(c.x, c.y, c.z); }
+  lines.term = {pts: terminator(s), c: ['rgba(255,200,90,0.05)', 'rgba(255,210,110,0.75)', 'rgba(255,200,90,0.05)'], w: 0.35};
+  lines.orbit = {pts: moonOrbit(now), c: 'rgba(160,240,255,0.55)', w: 0.25, dash: true};
+  setLines(true);
+  pins = vis.map(pinNode);
+  shown = visiblePlaces();
+  shown.forEach(node);
+  markNight(shown);
+  G.pointsData([]).ringsData([]).arcsData(vis.filter(n => n.from && !(isAlarm(n) && n.seen))).htmlElementsData([...shown, ...pins, sunEl, moonEl]);
+  checkAlarm();
+}
+
+/* ---------- Bedienung ---------- */
+const zoom = f => { const p = G.pointOfView(); G.pointOfView({altitude: Math.min(6, Math.max(0.006, p.altitude * f))}, 400); };
+$('zi').onclick = () => zoom(0.55);
+$('zo').onclick = () => zoom(1.8);
+$('home').onclick = () => { sel = null; G.pointOfView(HOME, 900); };
+$('rot').onclick = () => { C.autoRotate = !C.autoRotate; $('rot').setAttribute('aria-pressed', C.autoRotate); };
+// Leisten ein-/ausklappen (wird gemerkt)
+function fold(btn, cls, openTxt, closedTxt, key) {
+  const set = closed => {
+    document.body.classList.toggle(cls, closed);
+    btn.textContent = closed ? closedTxt : openTxt;
+    btn.setAttribute('aria-expanded', !closed);
+    btn.title = closed ? 'Leiste ausklappen' : 'Leiste einklappen';
+  };
+  let closed = false; try { closed = localStorage.getItem(key) === '1'; } catch (e) {}
+  set(closed);
+  btn.onclick = () => { closed = !closed; set(closed); try { localStorage.setItem(key, closed ? '1' : '0'); } catch (e) {} };
+}
+fold($('tt'), 'noTools', '›', '‹', 'nexora-notools');
+fold($('bt'), 'noBottom', '⌄', '⌃', 'nexora-nobottom');
+$('mond').setAttribute('aria-pressed', showMoon);
+$('mond').onclick = () => {
+  showMoon = !showMoon; $('mond').setAttribute('aria-pressed', showMoon);
+  try { localStorage.setItem('nexora-moon', showMoon ? '1' : '0'); } catch (e) {}
+  if (lines.term) setLines(true);
+};
+$('orte').onclick =() => { showCities = !showCities; $('orte').setAttribute('aria-pressed', showCities); draw(); };
+// Alle Meldungen = echte News + Test-Alarme + (optional) Beispiele
+let liveNews = [], testNews = [], demoOn = false;
+function rebuildNews() { news = [...liveNews, ...testNews, ...(demoOn ? DEMO : [])]; }
+$('demo').onclick = () => {
+  demoOn = !demoOn;
+  $('demo').setAttribute('aria-pressed', demoOn);
+  $('demo').textContent = demoOn ? 'Beispiel-News ausblenden' : 'Beispiel-News zeigen';
+  if (!demoOn && cur && DEMO.includes(cur)) close();
+  rebuildNews(); newsStatus(); draw();
+};
+
+/* ---------- Detail-Panel + Vorlesen ---------- */
+let cur = null;
+function open(n) {
+  cur = n;
+  const c = n.k || catOf(n.cat);
+  $('pk').style.setProperty('--k', c.c);
+  $('pk').querySelector('span').textContent = c.name + ' · ' + n.ort + (n.w ? ' · ' + ['', 'Wichtigkeit niedrig', 'Wichtigkeit mittel', 'Sehr wichtig'][n.w] : '') + (n.t && !live(n) ? ' · Archiv' : '');
+  $('ph').textContent = n.titel;
+  whoLine($('pw'), n, !!n.cat && isAlarm(n));
+  if (n.cat && isAlarm(n)) { markSeen(n); if (alarmNews === n) document.body.classList.remove('alarm'); }
+  $('pt').textContent = n.text;
+  $('pm').textContent = 'Quelle: ' + n.sender + ' · ' + (n.t ? ago(n.t) : n.zeit);
+  $('plink').hidden = !(n.link && /^https:\/\//.test(n.link));
+  if (!$('plink').hidden) $('plink').href = n.link;
+  $('pf').replaceChildren();
+  for (const [k, v] of n.facts || []) {
+    if (k === '#') { const h = document.createElement('div'); h.className = 'h'; h.textContent = v; $('pf').append(h); continue; }
+    if (!v) continue;
+    const dt = document.createElement('dt'), dd = document.createElement('dd');
+    dt.textContent = k; dd.textContent = v; $('pf').append(dt, dd);
+  }
+  $('panel').classList.add('on');
+  C.autoRotate = false; $('rot').setAttribute('aria-pressed', false);
+  if (typeof n.lat === 'number') G.pointOfView({lat: n.lat, lng: n.lng, altitude: n.keepZoom ? Math.min(G.pointOfView().altitude, 1.4) : 1.4}, 900);
+}
+/* ---------- Stadt- und Länder-Infos (GeoNames) ---------- */
+let CI = null;
+fetch('data/countries-info.json').then(r => r.json()).then(d => CI = d).catch(() => {});
+const dn = t => { try { return new Intl.DisplayNames(['de'], {type: t}); } catch (e) { return null; } };
+const DN = {region: dn('region'), language: dn('language'), currency: dn('currency')};
+const nm = (t, c) => { try { return (DN[t] && DN[t].of(c)) || c; } catch (e) { return c; } };
+const KONT = {EU: 'Europa', AS: 'Asien', AF: 'Afrika', NA: 'Nordamerika', SA: 'Südamerika', OC: 'Ozeanien', AN: 'Antarktis'};
+const num = x => x >= 1e9 ? (x / 1e9).toLocaleString('de-DE', {maximumFractionDigits: 2}) + ' Mrd.'
+  : x >= 1e6 ? (x / 1e6).toLocaleString('de-DE', {maximumFractionDigits: 1}) + ' Mio.' : x.toLocaleString('de-DE');
+function openCity(p) {
+  const land = nm('region', p.cc);
+  const c = CI && CI[p.cc];
+  const capName = c && c[0] ? (Object.keys(DE).includes(c[0]) ? DE[c[0]] : c[0]) : '';
+  const rolle = p.cap ? 'Hauptstadt' : p.pop >= 1e6 ? 'Millionenstadt' : 'Großstadt';
+  const anteil = c && c[2] && p.pop ? (p.pop / c[2] * 100) : 0;
+  const facts = [
+    ['Einwohner', p.pop ? num(p.pop) : ''],
+    ['Rolle', rolle],
+    ['Anteil', anteil >= 0.5 ? anteil.toLocaleString('de-DE', {maximumFractionDigits: 1}) + ' % der Landesbevölkerung' : ''],
+  ];
+  if (c) facts.push(
+    ['#', 'LAND · ' + land.toUpperCase()],
+    ['Hauptstadt', capName],
+    ['Einwohner', c[2] ? num(c[2]) : ''],
+    ['Fläche', c[1] ? c[1].toLocaleString('de-DE') + ' km²' : ''],
+    ['Kontinent', KONT[c[3]] || ''],
+    ['Sprachen', c[5].map(l => nm('language', l)).join(', ')],
+    ['Währung', c[4] ? nm('currency', c[4]) + ' (' + c[4] + ')' : ''],
+    ['Nachbarn', c[6].map(x => nm('region', x)).join(', ')],
+    ['Vorwahl', c[7] ? '+' + c[7].replace(/^\+/, '') : ''],
+    ['Internet', c[8]]);
+  const text = p.cap ? `${p.n} ist die Hauptstadt des Landes ${land}.` : `${p.n} ist eine ${rolle} im Land ${land}.`;
+  open({k: {name: p.cap ? 'Hauptstadt' : 'Stadt', c: '#38e8ff'}, ort: land, lat: p.lat, lng: p.lng, titel: p.n, text,
+    facts, keepZoom: true, sender: 'GeoNames (CC BY 4.0)', zeit: 'Datenbank-Stand'});
+}
+function openMoon() {
+  const m = moonEl.m;
+  open({k: {name: 'Mond', c: '#d9f6ff'}, ort: 'live', lat: m.lat, lng: m.lng,
+    titel: `Mond: ${m.name}, ${Math.round(m.ill * 100)} % beleuchtet`,
+    text: `Der Mond steht gerade senkrecht über ${Math.abs(m.lat).toFixed(1)}° ${m.lat >= 0 ? 'Nord' : 'Süd'}, ${Math.abs(m.lng).toFixed(1)}° ${m.lng >= 0 ? 'Ost' : 'West'}. Die Position wird jede Minute neu berechnet.`,
+    sender: 'Nexora-Berechnung', zeit: 'jetzt'});
+}
+function close() { $('panel').classList.remove('on'); stop(); cur = null; }
+$('x').onclick = close;
+// Stimme: beste natürliche deutsche Stimme des Geräts (Neural/Natural/Online zuerst)
+let voices = [];
+const score = v => (/natural|neural|online|premium|enhanced/i.test(v.name) ? 100 : 0) + (/google/i.test(v.name) ? 40 : 0)
+  + (/katja|conrad|amala|seraphina|florian|anna|petra|markus|helena/i.test(v.name) ? 20 : 0) + (v.lang === 'de-DE' ? 5 : 0) + (v.localService ? 0 : 3);
+let tts = null, ttsOn = false;
+function loadVoices() {
+  if (tts) return;
+  try { voices = speechSynthesis.getVoices().filter(v => /^de/i.test(v.lang)).sort((a, b) => score(b) - score(a)); } catch (e) { voices = []; }
+  let saved = ''; try { saved = localStorage.getItem('nexora-voice') || ''; } catch (e) {}
+  $('voice').replaceChildren(...voices.map(v => { const o = document.createElement('option'); o.value = v.name; o.textContent = v.name.replace(/Microsoft |Google |\(.*\)| - .*/g, '').trim() + (score(v) >= 100 ? ' ★' : ''); return o; }));
+  if (saved && voices.some(v => v.name === saved)) $('voice').value = saved;
+  $('voice').hidden = voices.length < 2;
+}
+try { loadVoices(); speechSynthesis.onvoiceschanged = loadVoices; } catch (e) {}
+$('voice').onchange = () => { try { localStorage.setItem(tts ? 'nexora-voice2' : 'nexora-voice', $('voice').value); } catch (e) {} stop(); };
+// Natürliche Stimmen (wie ein Mensch) – Gerätestimmen nur als Notlösung
+const HUMAN = [['airy', 'Stimme: Leicht'], ['buttery', 'Stimme: Warm'], ['glassy', 'Stimme: Klar'], ['rounded', 'Stimme: Ruhig']];
+try {
+  if (window.claude && claude.use) claude.use('tts').then(t => {
+    if (!t) return;
+    tts = t;
+    t.onState(({state}) => { ttsOn = state === 'speaking' || state === 'paused'; $('say').textContent = ttsOn ? 'Stopp' : 'Vorlesen'; });
+    let saved = ''; try { saved = localStorage.getItem('nexora-voice2') || ''; } catch (e) {}
+    $('voice').replaceChildren(...HUMAN.map(([v, l]) => { const o = document.createElement('option'); o.value = v; o.textContent = l; return o; }));
+    $('voice').value = HUMAN.some(h => h[0] === saved) ? saved : 'airy';
+    $('voice').hidden = false;
+  }).catch(() => {});
+} catch (e) {}
+const stop = () => { try { if (tts) tts.stop(); else speechSynthesis.cancel(); } catch (e) {} ttsOn = false; $('say').textContent = 'Vorlesen'; };
+const readText = n => {
+  if (n.facts) return (n.titel + '. ' + n.text + ' ' + n.facts.filter(f => f[0] !== '#' && f[1]).map(f => f[0] + ': ' + f[1] + '.').join(' ')).slice(0, 2000);
+  const who = isAlarm(n) || n.angreifer ? ` ${n.angreifer || (isTerror(n) ? 'Täter unbestätigt' : 'Angreifer unbestätigt')} gegen ${n.ziel || n.ort}.` : '';
+  return `${n.titel}.${who} ${n.text} Gemeldet von ${n.sender}.`.replace(/^Beispiel: /, '').slice(0, 2000);
+};
+$('say').onclick = () => {
+  if (!cur) return;
+  if (tts) {
+    if (ttsOn) { stop(); return; }
+    $('say').textContent = 'Stopp';
+    tts.speak(readText(cur), {voice: $('voice').value, rate: 1}).catch(e => {
+      $('say').textContent = e && e.code === 'not_granted' ? 'Vorlesen ausgeschaltet' : 'Vorlesen';
+    });
+    return;
+  }
+  try {
+    if (speechSynthesis.speaking) { stop(); return; }
+    const u = new SpeechSynthesisUtterance(readText(cur));
+    u.lang = 'de-DE'; u.onend = stop;
+    const v = voices.find(x => x.name === $('voice').value) || voices[0];
+    if (v) { u.voice = v; u.lang = v.lang; }
+    u.rate = 0.98;
+    speechSynthesis.speak(u);
+    $('say').textContent = 'Stopp';
+  } catch (e) { $('say').textContent = 'Vorlesen nicht verfügbar'; }
+};
+
+/* ---------- Suche (Lupe) ---------- */
+const openSearch = () => { $('search').classList.add('on'); $('q').focus(); if (!restLoaded) loadRest(); };
+const closeSearch = () => $('search').classList.remove('on');
+$('sb').onclick = () => $('search').classList.contains('on') ? closeSearch() : openSearch();
+$('sx').onclick = closeSearch;
+addEventListener('keydown', e => {
+  if (e.key === 'Escape') { closeSearch(); close(); }
+  if (e.key === '/' && document.activeElement !== $('q')) { e.preventDefault(); openSearch(); }
+});
+let hits = [];
+function runSearch() {
+  const q = norm($('q').value.trim());
+  const ul = $('res');
+  ul.replaceChildren();
+  if (q.length < 2) return;
+  // News (inkl. Archiv)
+  const nh = news.filter(n => norm(n.titel + ' ' + n.ort + ' ' + catOf(n.cat).name + ' ' + n.sender).includes(q)).slice(0, 6);
+  // Orte: erst Treffer am Anfang, dann irgendwo im Namen – wichtigste zuerst
+  const a = [], b = [];
+  for (const p of P) {
+    const i = p.key.indexOf(q);
+    if (i === 0) { a.push(p); if (a.length >= 12) break; }
+    else if (i > 0 && b.length < 12) b.push(p);
+  }
+  const ph = [...a, ...b].slice(0, 12);
+  hits = [...nh.map(n => ({n})), ...ph.map(p => ({p}))];
+  const head = t => { const li = document.createElement('li'); li.className = 'h'; li.textContent = t; ul.append(li); };
+  const item = (i, color, label, meta) => {
+    const li = document.createElement('li'), bt = document.createElement('button');
+    bt.dataset.i = i;
+    const dot = document.createElement('span'); dot.className = 'dot'; if (color) dot.style.setProperty('--k', color);
+    const tx = document.createElement('span'); tx.textContent = label;
+    const sm = document.createElement('small'); sm.textContent = meta;
+    bt.append(dot, tx, sm); li.append(bt); ul.append(li);
+  };
+  if (nh.length) { head('News'); nh.forEach((n, i) => item(i, catOf(n.cat).c, n.titel, (live(n) ? '' : 'Archiv · ') + ago(n.t))); }
+  if (ph.length) { head('Orte'); ph.forEach((p, i) => item(nh.length + i, '', p.n + (p.en ? ` (${p.en})` : ''), p.cc + ' · ' + (p.pop ? p.pop.toLocaleString('de-DE') + ' Einw.' : ''))); }
+  if (!hits.length) head(restLoaded ? 'Nichts gefunden' : 'Suche… (kleine Orte laden noch)');
+}
+$('q').addEventListener('input', () => { clearTimeout($('q').t); $('q').t = setTimeout(runSearch, 120); });
+$('q').addEventListener('keydown', e => { if (e.key === 'Enter') { const b = $('res').querySelector('button'); if (b) b.click(); } });
+$('res').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const h = hits[+b.dataset.i];
+  closeSearch();
+  if (h.n) { open(h.n); return; }
+  if (sel && sel.node) sel.node.classList.remove('sel');
+  sel = h.p; node(sel).classList.add('sel');
+  C.autoRotate = false; $('rot').setAttribute('aria-pressed', false);
+  const alt = h.p.pop > 1e6 ? 0.5 : h.p.pop > 1e5 ? 0.2 : 0.06;
+  G.pointOfView({lat: h.p.lat, lng: h.p.lng, altitude: alt}, 1200);
+  setTimeout(draw, 1250);
+});
+
+/* ---------- Echte News (seriöse Sender weltweit, jede Minute) ---------- */
+// Auf der eigenen Website (Netlify) liefert /api/news alle Sender. Fehlt der Dienst, holt Nexora
+// direkt die Sender, die das erlauben. Auf claude.ai blockiert die Sicherheitsregel beides → Beispiele.
+const NEWS_API = 'api/news';
+const DIRECT_OK = ['Tagesschau (ARD)', 'Deutsche Welle', 'SRF', 'ORF', 'El País', 'DW English', 'CNA'];
+let newsState = {ok: false, stand: 0, quellen: 0, fehler: false};
+
+// --- Ort erkennen: Städte (ab 150 000 Einw. oder Hauptstadt) und Länder im Titel/Text ---
+const NOT_CITY = new Set(['essen', 'halle', 'bergen', 'mark', 'hamm', 'nice', 'reading', 'mobile', 'victoria', 'florence', 'charlotte', 'jackson',
+  'lincoln', 'austin', 'madison', 'aurora', 'hamilton', 'independence', 'phoenix', 'union', 'santa', 'cambridge', 'columbus', 'trump', 'georgia',
+  'jordan', 'chad', 'turkey', 'george', 'orlando', 'denver', 'raleigh', 'paris hilton', 'guinea', 'niger', 'march', 'may', 'sale', 'split', 'mosel', 'kota', 'bus', 'ende', 'neu', 'amt', 'bild', 'tor']);
+const STEMS = [ // Länder-Adjektive und Schlagwörter (de + en) → Ländercode
+  [/\bukrain/, 'UA'], [/\bruss(land|isch|ia)/, 'RU'], [/\bkreml|\bkremlin/, 'RU'], [/\bisrael/, 'IL'], [/\bpal(ae|ä)stin|\bpalestin|\bwestjordanland|\bwest bank/, 'PS'],
+  [/\biran/, 'IR'], [/\bchines|\bchina\b/, 'CN'], [/\bamerikan|\bamerican|\busa\b|\bus-|\bweisse[sn]? haus|\bwhite house|\bpentagon|\bkongress\b|\bcongress\b/, 'US'],
+  [/\bbundesregierung|\bbundestag|\bkanzler|\bdeutschland|\bgerman/, 'DE'], [/\bschweiz|\bswiss|\bbundesrat\b/, 'CH'], [/\b(oe|ö)sterreich|\baustria/, 'AT'],
+  [/\bfranz(oe|ö)s|\bfrankreich|\bfrench\b|\belysee/, 'FR'], [/\bbrit(isch|ish|ain)|\bgrossbritannien|\bdowning street|\buk\b/, 'GB'], [/\bjapan/, 'JP'],
+  [/\bs(ue|ü)dkorea|\bsouth korea/, 'KR'], [/\bnordkorea|\bnorth korea|\bpj(oe|ö)ngjang|\bpyongyang/, 'KP'], [/\bindi(en|sch|a|an)\b/, 'IN'], [/\bsyri/, 'SY'],
+  [/\bliban|\bleban|\bhisbollah|\bhezbollah/, 'LB'], [/\bjemen|\byemen|\bhuthi|\bhouthi/, 'YE'], [/\bsudan/, 'SD'], [/\bt(ue|ü)rk(ei|isch)|\bturkish|\btürkiye/, 'TR'],
+  [/\bpol(en|nisch|ish)\b|\bpoland/, 'PL'], [/\bitali/, 'IT'], [/\bspan(ien|isch|ish)|\bspain/, 'ES'], [/\bvenezuel/, 'VE'], [/\bbrasil|\bbrazil/, 'BR'],
+  [/\bmexi/, 'MX'], [/\bargentin/, 'AR'], [/\bs(ue|ü)dafrika|\bsouth africa/, 'ZA'], [/\bnigeria/, 'NG'], [/\b(ae|ä)gypt|\begypt/, 'EG'], [/\bsaudi/, 'SA'],
+  [/\bafghan/, 'AF'], [/\bpakistan/, 'PK'], [/\btaiwan/, 'TW'], [/\baustrali/, 'AU'], [/\bkanad|\bcanad/, 'CA'], [/\bgaza|\bhamas/, 'PS'], [/\bnato\b|\beu-kommission|\beuropean commission|\bbr(ue|ü)ssel|\bbrussels/, 'BE']
+];
+let geoIdx = null, capOf = null, landIdx = null;
+function buildGeo() {
+  geoIdx = new Map(); capOf = new Map(); landIdx = new Map();
+  for (const p of P) {
+    if (!(p.pop >= 150000 || p.cap)) continue;
+    for (const nm of [p.n, p.en]) {
+      const k = nm && norm(nm);
+      if (k && k.length >= 4 && !NOT_CITY.has(k) && !geoIdx.has(k)) geoIdx.set(k, p);
+    }
+    if (p.cap && !capOf.has(p.cc)) capOf.set(p.cc, p);
+  }
+  for (const p of P) if (!capOf.has(p.cc)) capOf.set(p.cc, p);   // Länder ohne Hauptstadt in den Daten: größter Ort
+  const de = dn('region'), en = (() => { try { return new Intl.DisplayNames(['en'], {type: 'region'}); } catch (e) { return null; } })();
+  for (const cc of capOf.keys()) for (const d of [de, en]) {
+    try { const k = d && norm(d.of(cc)); if (k && k.length >= 4 && k !== cc.toLowerCase()) landIdx.set(k, cc); } catch (e) {}
+  }
+}
+const words = s => (s.match(/[\p{L}][\p{L}'’.-]*/gu) || []).map(w => w.replace(/[.'’-]+$/, ''));
+function findCity(s) {
+  const w = words(s);
+  for (let i = 0; i < w.length; i++) for (const len of [3, 2, 1]) {
+    if (i + len > w.length) continue;
+    const orig = w.slice(i, i + len).join(' ');
+    if (!/^\p{Lu}/u.test(orig)) continue;           // Ortsnamen sind großgeschrieben
+    const p = geoIdx.get(norm(orig));
+    if (p) return p;
+  }
+  return null;
+}
+function findLand(s) {
+  const t = ' ' + norm(s) + ' ';
+  for (const [k, cc] of landIdx) if (t.includes(' ' + k + ' ') || t.includes(' ' + k + ',') || t.includes(' ' + k + '.') || t.includes(' ' + k + ':')) return cc;
+  for (const [re, cc] of STEMS) if (re.test(t)) return cc;
+  return null;
+}
+function locate(n) {
+  for (const s of [n.titel, n.text]) {
+    const p = findCity(s); if (p) return {lat: p.lat, lng: p.lng, ort: p.n};
+    const cc = findLand(s); if (cc && capOf.has(cc)) { const c = capOf.get(cc); return {lat: c.lat, lng: c.lng, ort: nm('region', cc)}; }
+  }
+  return null;
+}
+
+// --- Wer greift an? Nur wenn die Meldung es ausdrücklich sagt (z. B. „Russian strikes …“, „israelischer Luftangriff“) ---
+const ACTORS = [['Russland', 'russ(ian|ische[rnms]?|land)'], ['Ukraine', 'ukrain(ian|ische[rnms]?|e)'], ['Israel', 'israel(i|ische[rnms]?)?'],
+  ['Iran', 'iran(ian|ische[rnms]?)?'], ['USA', 'us|u\\.s\\.|american|amerikanische[rnms]?|usa'], ['Huthi-Miliz', 'houthis?|huthis?'],
+  ['Hamas', 'hamas'], ['Hisbollah', 'hezbollah|hisbollah'], ['Nordkorea', 'north korean?|nordkorea(nische[rnms]?)?'], ['China', 'chinese|chinesische[rnms]?|china'],
+  ['Pakistan', 'pakistani|pakistanische[rnms]?|pakistan'], ['Indien', 'indian|indische[rnms]?|indien|india'], ['Türkei', 'turkish|türkische[rnms]?|türkei|turkey'],
+  ['Saudi-Arabien', 'saudi(-led)?( coalition)?|saudische[rnms]?'], ['Sudanesische Armee', 'sudanese army|sudanesische armee'], ['RSF-Miliz', 'rsf']];
+const HIT = '(air ?strikes?|strikes?|attacks?|missiles?|rockets?|drones?|shelling|luftangriff\\w*|angriff\\w*|raketen\\w*|drohnen\\w*|beschuss)';
+const ACTOR_RE = ACTORS.map(([name, re]) => [name, new RegExp(`\\b(${re})\\s+(\\w+\\s+)?${HIT}\\b|\\b(${re})\\s+(greift|greifen|beschießt|beschiesst|attackiert|attacks?|strikes?|fires?|launch(es|ed)?|hits?|bombs?|shells?)\\b`, 'i')]);
+function angreiferVon(n) {
+  const s = n.titel + ' ' + n.text;
+  for (const [name, re] of ACTOR_RE) if (re.test(s)) return name;
+  return '';
+}
+
+// --- Kategorie und Wichtigkeit ---
+const KAT = [
+  ['krieg', /krieg|\bwar (in|on|with|against|crimes?)\b|civil war|\bat war\b|warfare|angriff|attack|rakete|missile|drohne|drone|armee|army|milit|soldat|soldier|front\b|gefecht|fighting|truppen|troops|waffenruhe|ceasefire|terror|anschlag|hamas|hisbollah|hezbollah|bomb|beschuss|shelling|invasion|rebell/],
+  ['krise', /erdbeben|earthquake|(ue|ü)berschwemm|hochwasser|flood|sturm\b|storm|hurrikan|hurricane|taifun|typhoon|zyklon|cyclone|waldbrand|wildfire|vulkan|volcan|ungl(ue|ü)ck|explosion|absturz|crash|lawine|avalanche|d(ue|ü)rre|drought|tsunami|epidemi|ausbruch|outbreak|tote\b|dead\b|killed|todesopfer/],
+  ['sport', /fussball|football|soccer|bundesliga|olymp|tennis|\bski|weltmeister|world cup|formel 1|formula 1|super league|champions league|\bnba\b|\bnfl\b|cricket|rugby|turnier|tournament|handball|eishockey|hockey|basketball|volleyball|\bem\b|\bwm\b|\bipl\b|spieltag|meisterschaft|championship|grand slam|marathon|biathlon|langlauf|leichtathletik/],
+  ['kultur', /kultur|culture|\bfilm|kino|cinema|musik|music|\bkunst(\b|ausstell|werk|ler|markt|halle)|\bart\b|festival|\bbuch\b|\bbook|theater|theatre|museum|oscar|grammy|premiere|serie\b/],
+  ['tech', /\bki\b|k(ue|ü)nstliche intelligenz|\bai\b|artificial intelligence|forsch|research|wissenschaft|science|raumfahrt|\bnasa\b|\besa\b|rakete ins all|technolog|digital|studie|study|satellit|cyber|software|chip/],
+  ['klima', /klima|climate|umwelt|environment|co2|emission|artenschutz|biodivers|erneuerbar|renewable|pl(ae|ä)stik|plastic|cop\d\d/],
+  ['wirtschaft', /wirtschaft|econom|b(oe|ö)rse|stock|\bdax\b|inflation|zins|interest rate|konzern|unternehmen|company|firm|handel|trade|z(oe|ö)lle|tariff|\bbank|arbeitsmarkt|jobs\b|pleite|insolven|(oe|ö)lpreis|oil price/]
+];
+const PATH = [['sport', /\/sport/], ['wirtschaft', /\/wirtschaft|\/business|\/economy|\/economie/], ['tech', /\/wissen|\/science|\/technolog|\/tech\//],
+  ['kultur', /\/kultur|\/culture|\/arts|\/entertainment/], ['klima', /\/klima|\/environment|\/climate|\/planet/]];
+function kategorie(n) {
+  const t = ' ' + norm(n.titel + ' ' + n.text) + ' ';
+  if (isTerror(n)) return 'krieg';
+  // Sport/Kultur zuerst (sonst wird „Angriff auf den Tabellenführer“ zu Krieg); Technik vor Kultur
+  const sk = PATH.slice(0, 1).concat(PATH.slice(3, 4)).find(([, re]) => re.test(n.link));
+  if (sk) return sk[0];
+  if (KAT[2][1].test(t)) return 'sport';
+  if (KAT[0][1].test(t)) return 'krieg';
+  for (const [c, re] of PATH) if (re.test(n.link)) return c;
+  for (const [c, re] of [KAT[1], KAT[4], KAT[3], KAT[5], KAT[6]]) if (re.test(t)) return c;
+  return 'politik';
+}
+function wichtigkeit(n) {
+  if (isAlarm(n)) return 3;
+  const t = norm(n.titel);
+  if (/eilmeldung|breaking|\btote\b|\bdead\b|killed|todesopfer|erdbeben|earthquake/.test(t) && (n.cat === 'krieg' || n.cat === 'krise')) return 3;
+  return n.cat === 'sport' || n.cat === 'kultur' ? 1 : 2;
+}
+
+// --- Archiv im Browser (7 Tage) ---
+const STORE = 'nexora-news-v1';
+function loadArchive() {
+  try { return (JSON.parse(localStorage.getItem(STORE)) || []).filter(n => Date.now() - n.t < 7 * 24 * H); } catch (e) { return []; }
+}
+function saveArchive() {
+  try {
+    const keep = liveNews.slice(0, 900).map(({titel, text, link, t, sender, land, lang, lat, lng, lat0, lng0, ort, cat, w, seen, noGeo, angreifer}) =>
+      ({titel, text, link, t, sender, land, lang, lat: lat0 ?? lat, lng: lng0 ?? lng, ort, cat, w, seen, noGeo, angreifer}));
+    localStorage.setItem(STORE, JSON.stringify(keep));
+  } catch (e) {}
+}
+
+// Meldungen übernehmen: Ort + Kategorie bestimmen, gleiche Orte leicht auffächern
+function mergeNews(items) {
+  if (!geoIdx) buildGeo();
+  const byLink = new Map(liveNews.map(n => [n.link, n]));
+  let neu = 0;
+  for (const it of items) {
+    if (byLink.has(it.link)) continue;
+    const n = {...it, real: true};
+    n.cat = kategorie(n);
+    const g = locate(n);
+    if (g) Object.assign(n, g); else { n.ort = 'ohne Ortsangabe'; n.noGeo = true; }
+    n.w = wichtigkeit(n);
+    if (n.cat === 'krieg' && isAlarm(n) && !isTerror(n)) { const a = angreiferVon(n); if (a && a !== n.ort) n.angreifer = a; }
+    byLink.set(n.link, n); neu++;
+  }
+  liveNews = [...byLink.values()].filter(n => Date.now() - n.t < 7 * 24 * H).sort((a, b) => b.t - a.t);
+  const spot = new Map();   // mehrere Meldungen am selben Ort: kleine Spirale statt Stapel
+  for (const n of liveNews) {
+    if (n.noGeo) continue;
+    if (n.lat0 === undefined) { n.lat0 = n.lat; n.lng0 = n.lng; }
+    const k = n.lat0.toFixed(2) + ',' + n.lng0.toFixed(2), i = spot.get(k) || 0; spot.set(k, i + 1);
+    const r = i ? 0.35 * Math.sqrt(i) : 0, a = i * 2.4;
+    n.lat = n.lat0 + r * Math.sin(a); n.lng = n.lng0 + r * Math.cos(a) / Math.max(0.3, Math.cos(n.lat0 * R));
+  }
+  return neu;
+}
+
+async function fetchDirect() {
+  const {FEEDS, parseFeed} = await import('./netlify/functions/news.mjs');
+  const list = FEEDS.filter(f => DIRECT_OK.includes(f.src));
+  const res = await Promise.all(list.map(f => fetch(f.url, {cache: 'no-store'}).then(r => r.ok ? r.text() : '').then(x => parseFeed(x, f)).catch(() => null)));
+  if (res.every(r => r === null)) throw new Error('keine Quelle erreichbar');
+  return {stand: Date.now(), quellen: list.map((f, i) => ({name: f.src, ok: res[i] !== null})), items: res.flat().filter(Boolean)};
+}
+async function pullNews() {
+  let data = null;
+  try {
+    const r = await fetch(NEWS_API, {cache: 'no-store'});
+    if (r.ok && /json/.test(r.headers.get('content-type') || '')) data = await r.json();
+  } catch (e) {}
+  if (!data) { try { data = await fetchDirect(); } catch (e) {} }
+  if (!data || !Array.isArray(data.items)) { newsState.fehler = true; newsStatus(); return; }
+  mergeNews(data.items);
+  newsState = {ok: true, stand: data.stand || Date.now(), quellen: (data.quellen || []).filter(q => q.ok).length, fehler: false};
+  saveArchive(); rebuildNews(); newsStatus(); draw();
+}
+function newsStatus() {
+  const live = liveNews.filter(n => Date.now() - n.t < 24 * H).length;
+  if (newsState.ok) {
+    const zeit = new Date(newsState.stand).toLocaleTimeString('de-DE', {hour: '2-digit', minute: '2-digit'});
+    $('msg').textContent = `LIVE · ${newsState.quellen} seriöse Sender · ${live} Meldungen in 24 h · Stand ${zeit} · alle über die Lupe`;
+    // Echte News laufen → keine Test-Teile mehr (Beispiele und Test-Alarm weg)
+    if (demoOn || testNews.length) { demoOn = false; testNews = []; rebuildNews(); }
+    $('demo').hidden = $('atest').hidden = true;
+  } else if (newsState.fehler) {
+    $('msg').textContent = demoOn ? 'Beispiel-News – Pin antippen.' : 'Echte News laufen auf der Nexora-Website. Hier kannst du Beispiel-News ansehen.';
+    $('demo').hidden = $('atest').hidden = false;
+  } else {
+    $('msg').textContent = 'Lade echte Nachrichten …';
+  }
+}
+function startNews() {
+  liveNews = loadArchive().map(n => ({...n, real: true}));
+  if (liveNews.length) { rebuildNews(); draw(); }
+  newsStatus();
+  pullNews();
+  // jede Minute nach neuen Meldungen schauen – aber nicht, solange der Tab im Hintergrund ist (spart Handy-Daten)
+  let last = Date.now();
+  setInterval(() => { if (!document.hidden) { last = Date.now(); pullNews(); } }, 60000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - last > 60000) { last = Date.now(); pullNews(); } });
+}
+
+/* ---------- Uhr, Aktualisierung ---------- */
+function tick() {
+  const d = new Date();
+  $('t').textContent = d.toLocaleTimeString('de-DE', {hour: '2-digit', minute: '2-digit', second: '2-digit'});
+}
+tick(); setInterval(tick, 1000);
+setInterval(draw, 60000);  // Sonne, Mond und 12-h-Regel jede Minute
+
+/* ---------- Laden ---------- */
+Promise.all([fetch('data/countries-50m.json').then(r => r.json()), fetch('data/places-top.json').then(r => r.json())])
+  .then(([w, top]) => {
+    paintEarth(w); world50 = w;
+    addPlaces(top);
+    draw();
+    startNews();
+    hud();
+    $('load').remove();
+  })
+  .catch(() => { $('load').textContent = 'Karte konnte nicht geladen werden'; });
+}
+</script>
+</body>
+</html>
