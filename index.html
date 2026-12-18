@@ -1301,14 +1301,27 @@ async function fetchDirect() {
   if (res.every(r => r === null)) throw new Error('keine Quelle erreichbar');
   return {stand: Date.now(), quellen: list.map((f, i) => ({name: f.src, ok: res[i] !== null})), items: res.flat().filter(Boolean)};
 }
+// Hängt der News-Dienst, wird nach 12 s abgebrochen und nach 10 s neu versucht (bis zu 6-mal),
+// statt eine ganze Minute mit Beispiel-News zu warten.
+const zeitlimit = ms => (typeof AbortSignal !== 'undefined' && AbortSignal.timeout) ? AbortSignal.timeout(ms) : undefined;
+let pullBusy = false, retryTimer = null, retries = 0;
 async function pullNews() {
+  if (pullBusy) return;
+  pullBusy = true; clearTimeout(retryTimer);
   let data = null;
   try {
-    const r = await fetch(NEWS_API, {cache: 'no-store'});
+    const r = await fetch(NEWS_API, {cache: 'no-store', signal: zeitlimit(12000)});
     if (r.ok && /json/.test(r.headers.get('content-type') || '')) data = await r.json();
   } catch (e) {}
   if (!data) { try { data = await fetchDirect(); } catch (e) {} }
-  if (!data || !Array.isArray(data.items)) { newsState.fehler = true; newsStatus(); return; }
+  pullBusy = false;
+  if (!data || !Array.isArray(data.items)) {
+    newsState.fehler = true;
+    newsState.retry = retries < 6;
+    if (newsState.retry) { retries++; retryTimer = setTimeout(pullNews, 10000); }
+    newsStatus(); return;
+  }
+  retries = 0;
   mergeNews(data.items);
   newsState = {ok: true, stand: data.stand || Date.now(), quellen: (data.quellen || []).filter(q => q.ok).length, fehler: false};
   saveArchive(); rebuildNews(); newsStatus(); draw();
@@ -1320,6 +1333,9 @@ function newsStatus() {
     $('msg').textContent = `LIVE · ${newsState.quellen} seriöse Sender · ${jetzt} aktuelle Meldungen · Stand ${zeit} · ältere im Archiv`;
     // Echte News laufen → keine Test-Teile mehr (Beispiele und Test-Alarm weg)
     if (demoOn || testNews.length) { demoOn = false; testNews = []; rebuildNews(); }
+    $('demo').hidden = $('atest').hidden = true;
+  } else if (newsState.fehler && newsState.retry && !/claude/.test(location.hostname)) {
+    $('msg').textContent = 'Verbindung zu den Sendern hängt – neuer Versuch in 10 Sekunden …';
     $('demo').hidden = $('atest').hidden = true;
   } else if (newsState.fehler) {
     $('msg').textContent = demoOn ? 'Beispiel-News – Pin antippen.' : 'Echte News laufen auf der Nexora-Website. Hier kannst du Beispiel-News ansehen.';
